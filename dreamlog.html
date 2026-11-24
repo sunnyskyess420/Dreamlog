@@ -150,6 +150,42 @@
     font-size:12px; letter-spacing:0; text-transform:none; outline:none;
   }
   .controls select:focus{border-color:rgba(182,168,255,.45)}
+  .date-range{display:inline-flex; align-items:center; gap:6px}
+  .date-range input{
+    padding:6px 9px; border-radius:999px; background:var(--field);
+    border:1px solid var(--line); color:var(--dim); font-family:var(--sans);
+    font-size:12px; outline:none; color-scheme:dark;
+  }
+  .date-range input:focus{border-color:rgba(182,168,255,.45)}
+  .people-filter{position:relative}
+  .people-filter summary{
+    list-style:none; cursor:pointer; padding:6px 9px; border-radius:999px;
+    background:var(--field); border:1px solid var(--line); color:var(--faint);
+    font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  }
+  .people-filter summary::-webkit-details-marker{display:none}
+  .people-filter[open] summary{color:var(--dim); border-color:rgba(182,168,255,.35)}
+  .people-options{
+    position:absolute; z-index:35; top:calc(100% + 6px); left:0; min-width:190px; max-width:230px;
+    max-height:230px; overflow:auto; padding:8px; border-radius:12px;
+    background:#1b1730; border:1px solid var(--line-2);
+    box-shadow:0 16px 40px -18px rgba(0,0,0,.85);
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .people-options label{
+    display:flex; align-items:center; gap:7px; padding:5px 6px; border-radius:8px;
+    font-size:12px; letter-spacing:0; text-transform:none; color:var(--dim); cursor:pointer;
+  }
+  .people-options label:hover{background:rgba(182,168,255,.08); color:var(--ink)}
+  .people-options input{accent-color:var(--accent)}
+  .people-options .n{margin-left:auto; font-size:10.5px; color:var(--faint)}
+  .more{
+    display:block; width:100%; margin:2px 0 14px; padding:12px; cursor:pointer;
+    border-radius:14px; border:1px dashed var(--line-2); background:none;
+    color:var(--dim); font-family:var(--sans); font-size:13px;
+  }
+  .more:hover{color:var(--ink); border-color:rgba(182,168,255,.4)}
+  .store-note{margin:0 auto 12px; max-width:430px; text-align:center; font-size:11.5px; color:var(--faint); line-height:1.55}
 
   .filterbar{
     margin:0 6px 16px; padding:12px 14px; border-radius:14px;
@@ -307,6 +343,8 @@
   }
   button.prow:last-child{border-bottom:0}
   button.prow:hover .pname{color:#f4efff}
+  button.prow[aria-pressed="true"] .pname{color:#ffffff}
+  button.prow[aria-pressed="true"] .pcount{color:#cfc2ff}
   .mood{margin-bottom:19px}
   .dist{display:flex; gap:3px; height:9px; margin:7px 0}
   .dist span{display:block; border-radius:2px}
@@ -434,8 +472,17 @@
             <option value="week">Last 7 days</option>
             <option value="month">Last 30 days</option>
             <option value="year">This year</option>
+            <option value="custom">Custom range</option>
           </select>
         </label>
+        <span class="date-range" id="dateRangeWrap" hidden>
+          <input type="date" id="dateFrom" aria-label="From date">
+          <input type="date" id="dateTo" aria-label="To date">
+        </span>
+        <details class="people-filter" id="peopleFilterDetails" hidden>
+          <summary>People</summary>
+          <div class="people-options" id="peopleFilter"></div>
+        </details>
         <label>Rewrites
           <select id="rewriteFilter">
             <option value="any">Any</option>
@@ -456,6 +503,7 @@
     </div>
     <div id="list"></div>
     <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></p>
+    <p class="store-note" id="storeNote" hidden></p>
   </section>
   <section id="viewPatterns" hidden></section>
 </main>
@@ -691,12 +739,25 @@
     return String(p).toLowerCase();
   }
 
-  function entryHasPerson(e, key) {
-    return (e.people || []).some(function (p) { return personKey(p) === key; });
+  function personKeys() {
+    return Object.keys(activePeople);
   }
 
-  function personEntries(key) {
-    return entries.filter(function (e) { return entryHasPerson(e, key); });
+  function entryMatchesPeople(e) {
+    var keys = personKeys();
+    if (!keys.length) return true;
+    return (e.people || []).some(function (p) { return activePeople[personKey(p)] !== undefined; });
+  }
+
+  function peopleEntries() {
+    return entries.filter(entryMatchesPeople);
+  }
+
+  function peopleFilterLabel() {
+    var names = personKeys().map(function (k) { return activePeople[k]; });
+    var shown = names.slice(0, 3).join(', ');
+    if (names.length > 3) shown += ' +' + (names.length - 3) + ' more';
+    return shown;
   }
 
   function scaleValue(e, key) {
@@ -719,11 +780,29 @@
     return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
+  function dateInputTime(s) {
+    if (!s) return null;
+    var p = s.split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return null;
+    return startOfDay(d).getTime();
+  }
+
   function whenFilterMatch(e) {
     if (whenFilter === 'any') return true;
     var t = entryTime(e);
     if (!isFinite(t) || !t) return false;
     var day = startOfDay(new Date(t));
+    if (whenFilter === 'custom') {
+      var from = dateInputTime(dateFrom);
+      var to = dateInputTime(dateTo);
+      if (from === null && to === null) return true;
+      var dayTime = day.getTime();
+      if (from !== null && dayTime < from) return false;
+      if (to !== null && dayTime > to) return false;
+      return true;
+    }
     var today = startOfDay(new Date());
     var diff = Math.round((today - day) / 86400000);
     if (whenFilter === 'today') return diff === 0;
@@ -762,7 +841,7 @@
   function visibleEntries() {
     var q = query.trim().toLowerCase();
     var out = entries.filter(function (e) {
-      if (activePersonKey && !entryHasPerson(e, activePersonKey)) return false;
+      if (!entryMatchesPeople(e)) return false;
       if (q) {
         var hay = ((e.title || '') + ' ' + (e.text || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
@@ -773,9 +852,9 @@
     return sortVisible(out);
   }
 
-  function toneTrendHTML(key) {
+  function toneTrendHTML() {
     var scale = SCALES.filter(function (s) { return s.key === 'tone'; })[0] || SCALES[0];
-    var chronological = personEntries(key).slice().reverse().slice(-8);
+    var chronological = peopleEntries().slice().reverse().slice(-8);
     var tones = chronological.map(function (e) {
       var v = e.scales ? e.scales.tone : null;
       return v !== null && v !== undefined && scale.words[v] ? v : null;
@@ -795,12 +874,12 @@
   };
   var WHEN_LABELS = {
     any: 'Any time', today: 'Today', yesterday: 'Yesterday',
-    week: 'Last 7 days', month: 'Last 30 days', year: 'This year'
+    week: 'Last 7 days', month: 'Last 30 days', year: 'This year', custom: 'Custom range'
   };
 
   function activeFilterLabels() {
     var labels = [];
-    if (activePersonKey) labels.push('Dreams with ' + activePersonLabel);
+    if (personKeys().length) labels.push('Dreams with ' + peopleFilterLabel());
     if (query.trim()) labels.push('matching “' + query.trim() + '”');
     if (toneFilter !== 'any') labels.push(TONE_LABELS[toneFilter] || toneFilter);
     if (whenFilter !== 'any') labels.push(WHEN_LABELS[whenFilter] || whenFilter);
@@ -819,21 +898,26 @@
     return '<div class="filterbar">' +
       '<div class="filter-main"><span class="filter-title">' + esc(labels.join(' · ')) + '</span>' +
       '<button type="button" class="link" data-clear-filters>Clear</button></div>' +
-      (activePersonKey ? '<div class="filter-trend">' + toneTrendHTML(activePersonKey) + '</div>' : '') +
+      (personKeys().length ? '<div class="filter-trend">' + toneTrendHTML() + '</div>' : '') +
     '</div>';
   }
 
   function clearFilters() {
     query = '';
-    activePersonKey = null;
-    activePersonLabel = '';
+    activePeople = {};
     toneFilter = 'any';
     whenFilter = 'any';
     rewriteFilter = 'any';
+    dateFrom = '';
+    dateTo = '';
     $('#searchInput').value = '';
     $('#toneFilter').value = 'any';
     $('#whenFilter').value = 'any';
     $('#rewriteFilter').value = 'any';
+    $('#dateFrom').value = '';
+    $('#dateTo').value = '';
+    $('#dateRangeWrap').hidden = true;
+    listLimit = PAGE_SIZE;
   }
 
   function onThisDayEntries() {
@@ -848,6 +932,35 @@
     return out.sort(function (a, b) { return entryTime(b) - entryTime(a); }).slice(0, 3);
   }
 
+  function updateStoreNote() {
+    var note = $('#storeNote');
+    if (!note) return;
+    var bytes = entries.length >= 120 ? JSON.stringify(entries).length : 0;
+    if (entries.length >= 200 || bytes >= 1000000) {
+      note.textContent = 'This journal is getting large — save a backup copy now and then.';
+      note.hidden = false;
+    } else {
+      note.hidden = true;
+    }
+  }
+
+  function renderPeopleFilter() {
+    var det = $('#peopleFilterDetails');
+    var box = $('#peopleFilter');
+    if (!det || !box) return;
+    var ppl = peopleStats();
+    if (!ppl.length) {
+      det.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    det.hidden = false;
+    box.innerHTML = ppl.map(function (p) {
+      return '<label><input type="checkbox" data-person-filter="' + esc(p.key) + '" data-person-label="' + esc(p.label) + '"' + (activePeople[p.key] ? ' checked' : '') + '>' +
+        '<span>' + esc(p.label) + '</span><span class="n">' + p.n + '</span></label>';
+    }).join('');
+  }
+
   /* ---------------- list ---------------- */
   function render() {
     var listEl = $('#list');
@@ -856,6 +969,8 @@
     $('#count').textContent = entries.length
       ? entries.length + (entries.length === 1 ? ' dream' : ' dreams')
       : '';
+    renderPeopleFilter();
+    updateStoreNote();
 
     if (!entries.length) {
       listEl.innerHTML =
@@ -892,7 +1007,8 @@
       }
     }
     var last = null;
-    visible.forEach(function (e) {
+    var shown = visible.slice(0, listLimit);
+    shown.forEach(function (e) {
       var d = new Date(e.at);
       if (chronological) {
         var k = dayKey(d);
@@ -900,6 +1016,10 @@
       }
       html += cardHTML(e, d, !chronological);
     });
+    var remaining = visible.length - shown.length;
+    if (remaining > 0) {
+      html += '<button type="button" class="more" data-more>Show ' + Math.min(PAGE_SIZE, remaining) + ' more · ' + remaining + ' left</button>';
+    }
     listEl.innerHTML = html;
     if (openId) {
       var cards = listEl.querySelectorAll('.card');
@@ -996,12 +1116,15 @@
   var view = 'list';
   var openId = null;
   var query = '';
-  var activePersonKey = null;
-  var activePersonLabel = '';
+  var activePeople = {};
   var toneFilter = 'any';
   var whenFilter = 'any';
   var rewriteFilter = 'any';
   var sortMode = 'newest';
+  var dateFrom = '';
+  var dateTo = '';
+  var PAGE_SIZE = 60;
+  var listLimit = PAGE_SIZE;
 
   function ago(ts) {
     var day = Math.floor((Date.now() - ts) / 86400000);
@@ -1082,7 +1205,7 @@
       html += '<section class="sec"><h3 class="sec-t">Who keeps showing up</h3>';
       ppl.slice(0, 8).forEach(function (p) {
         var w = Math.max(7, Math.round(p.n / maxN * 100));
-        html += '<button type="button" class="prow person-row" data-person-key="' + esc(p.key) + '" data-person-label="' + esc(p.label) + '">' +
+        html += '<button type="button" class="prow person-row" data-person-key="' + esc(p.key) + '" data-person-label="' + esc(p.label) + '" aria-pressed="' + (activePeople[p.key] ? 'true' : 'false') + '">' +
           '<div class="prow-top"><span class="pname">' + esc(p.label) + '</span><span class="pcount">' + p.n + '</span></div>' +
           '<div class="pbar"><span style="width:' + w + '%"></span></div>' +
           '<div class="pnote">' + p.n + (p.n === 1 ? ' dream' : ' dreams') +
@@ -1148,25 +1271,53 @@
     t.addEventListener('click', function () { setView(t.dataset.view); });
   });
 
+  function resetPaging() { listLimit = PAGE_SIZE; }
+
   $('#searchInput').addEventListener('input', function () {
     query = this.value;
+    resetPaging();
     render();
   });
 
   $('#toneFilter').addEventListener('change', function () {
     toneFilter = this.value;
+    resetPaging();
     render();
   });
   $('#whenFilter').addEventListener('change', function () {
     whenFilter = this.value;
+    $('#dateRangeWrap').hidden = whenFilter !== 'custom';
+    resetPaging();
     render();
   });
   $('#rewriteFilter').addEventListener('change', function () {
     rewriteFilter = this.value;
+    resetPaging();
     render();
   });
   $('#sortMode').addEventListener('change', function () {
     sortMode = this.value;
+    resetPaging();
+    render();
+  });
+  $('#dateFrom').addEventListener('input', function () {
+    dateFrom = this.value;
+    resetPaging();
+    render();
+  });
+  $('#dateTo').addEventListener('input', function () {
+    dateTo = this.value;
+    resetPaging();
+    render();
+  });
+  $('#peopleFilter').addEventListener('change', function (ev) {
+    var cb = ev.target.closest('input[data-person-filter]');
+    if (!cb) return;
+    var key = cb.dataset.personFilter;
+    var label = cb.dataset.personLabel;
+    if (cb.checked) activePeople[key] = label;
+    else delete activePeople[key];
+    resetPaging();
     render();
   });
 
@@ -1174,14 +1325,11 @@
     var row = ev.target.closest('[data-person-key]');
     if (!row) return;
     var key = row.dataset.personKey;
-    if (activePersonKey === key) {
-      activePersonKey = null;
-      activePersonLabel = '';
-    } else {
-      activePersonKey = key;
-      activePersonLabel = row.dataset.personLabel;
-    }
+    var label = row.dataset.personLabel;
+    if (activePeople[key]) delete activePeople[key];
+    else activePeople[key] = label;
     setView('list');
+    resetPaging();
     render();
   });
 
@@ -1542,6 +1690,9 @@
   });
 
   $('#list').addEventListener('click', function (ev) {
+    var more = ev.target.closest('[data-more]');
+    if (more) { listLimit += PAGE_SIZE; render(); return; }
+
     var clear = ev.target.closest('[data-clear-filters]');
     if (clear) { clearFilters(); render(); return; }
 
