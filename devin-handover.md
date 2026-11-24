@@ -29,7 +29,7 @@ The owner's dreams are sensitive and recurring. Treat the content as confidentia
 | Storage | `localStorage`, key `dreamlog.v1`, one JSON array. Do not rename the key; migrate if the schema changes. |
 | No accounts / sync / analytics | Explicitly declined. |
 | No PIN / lock screen / panic-hide | Explicitly declined by the owner. Do not add. |
-| No hosting/deploy work | Explicitly declined. Do not deploy. |
+| Hosting | Vercel static hosting approved for PWA packaging. Keep the app offline-capable and localStorage-only; no backend. |
 | Language | UI copy is English, sentence case, no emoji, no exclamation marks. Calm, non-clinical, never diagnostic. |
 | Sample data | Never insert example dreams containing sexual or family content. Use neutral, invented imagery if you need fixtures. |
 
@@ -174,10 +174,11 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - **P1 usefulness:** free-text search, person filter from Patterns with tone trend.
 - **Polish:** quota/failure toast, read-aloud pace control, calendar-week rhythm labels, rewrite version history (5), printable rewrite page.
 - **Removed:** dictation/speech-recognition at the owner's request.
+- **PWA/hosting:** manifest, icons, service worker, `vercel.json`, `.vercelignore`; deployed to Vercel at `https://dreamlog-pi.vercel.app`.
 
 ### Parked
 
-- Installability (manifest + service worker) — requires hosting, which was declined.
+- None currently.
 
 ---
 
