@@ -22,6 +22,7 @@ A private, offline-first dream journal that runs as a single HTML file and an in
 - JSON backup import/export with merge-by-`id`.
 - On-this-day memories from earlier years.
 - Installable PWA with offline caching via `manifest.webmanifest` and `sw.js`.
+- Light/dark theme toggle, persisted per device.
 
 ## Repo layout
 

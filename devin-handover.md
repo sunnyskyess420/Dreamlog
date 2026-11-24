@@ -154,6 +154,7 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - Patterns: headline count and span, top person sentence, up to 8 clickable people with counts, "unsettling" tally and last-seen, people × tone distributions, recurring words/symbols, tone/intensity/vividness distribution bars with modal word, calendar-week rhythm bars.
 - Rewrite studio: stuck moment, six prompt angles, new version, read-aloud with pace control, save, edit later, "has it come back" check-ins, up to 5 previous versions, printable page.
 - Export/import JSON backup; import merges by `id` and reports skipped rows.
+- Light/dark theme toggle persisted in `localStorage` (`dreamlog.theme.v1`), defaulting to `prefers-color-scheme`.
 
 ---
 
