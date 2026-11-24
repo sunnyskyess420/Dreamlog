@@ -175,10 +175,11 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - **Polish:** quota/failure toast, read-aloud pace control, calendar-week rhythm labels, rewrite version history (5), printable rewrite page, delete undo, Dreams filters/sort/custom date range, on-this-day memories, paging, large-library export note.
 - **Removed:** dictation/speech-recognition at the owner's request.
 - **PWA/hosting:** manifest, icons, service worker, `vercel.json`, `.vercelignore`; deployed to Vercel at `https://dreamlog-pi.vercel.app`.
+- **Vercel git auto-deploy:** `sunnyskyess420/Dreamlog` connected; pushes to `master` deploy production.
 
 ### Parked
 
-- Vercel git auto-deploy — `vercel git connect` failed because the Vercel GitHub integration does not have access to the private repo. Deploys remain manual: `vercel deploy --prod --project dreamlog`.
+- None currently.
 
 ---
 
