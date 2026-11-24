@@ -17,7 +17,7 @@ A private, offline-first dream journal that runs as a single HTML file and an in
 - Draft rescue while the capture sheet is open.
 - Edit original dreams and delete with a timed undo.
 - Paged dream list with search plus tone / when / rewrite filters, custom date range, multi-person filter, and sort modes.
-- Patterns view: people, tone trend, calendar-week rhythm.
+- Patterns view: people, tone trends, people × tone, recurring words/symbols, calendar-week rhythm.
 - Rewrite studio: stuck moment, prompt angles, read-aloud pace, version history, check-ins, printable page.
 - JSON backup import/export with merge-by-`id`.
 - On-this-day memories from earlier years.

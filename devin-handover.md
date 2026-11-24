@@ -151,7 +151,7 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - On-this-day memories from the same calendar date in earlier years.
 - Search over title and text; multi-person filter (Patterns rows or People checklist) with tone trend; tone/when/rewrite filters, custom date range, and sort modes.
 - Expand for full text, delete with timed undo, edit original dream.
-- Patterns: headline count and span, top person sentence, up to 8 clickable people with counts, "unsettling" tally and last-seen, tone/intensity/vividness distribution bars with modal word, calendar-week rhythm bars.
+- Patterns: headline count and span, top person sentence, up to 8 clickable people with counts, "unsettling" tally and last-seen, people × tone distributions, recurring words/symbols, tone/intensity/vividness distribution bars with modal word, calendar-week rhythm bars.
 - Rewrite studio: stuck moment, six prompt angles, new version, read-aloud with pace control, save, edit later, "has it come back" check-ins, up to 5 previous versions, printable page.
 - Export/import JSON backup; import merges by `id` and reports skipped rows.
 

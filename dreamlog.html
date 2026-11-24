@@ -352,6 +352,13 @@
   .bars{display:flex; align-items:flex-end; justify-content:space-between; gap:6px; height:64px; margin:0 2px 8px}
   .bars i{display:block; flex:1; max-width:22px; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,rgba(182,168,255,.85),rgba(182,168,255,.3))}
   .bars i.zero{background:rgba(200,190,240,.14)}
+  .wtags{display:flex; flex-wrap:wrap; gap:7px}
+  .wtag{
+    cursor:pointer; font-family:var(--sans); font-size:12px; padding:5px 11px; border-radius:999px;
+    background:rgba(255,255,255,.015); border:1px solid var(--line-2); color:var(--dim);
+  }
+  .wtag:hover{color:var(--ink); border-color:rgba(182,168,255,.4)}
+  .wtag b{color:#cfc2ff; font-weight:600; margin-left:6px}
 
   /* ---------- rewrite ---------- */
   .badge{
@@ -737,6 +744,10 @@
 
   function personKey(p) {
     return String(p).toLowerCase();
+  }
+
+  function entryHasPerson(e, key) {
+    return (e.people || []).some(function (p) { return personKey(p) === key; });
   }
 
   function personKeys() {
@@ -1181,6 +1192,45 @@
     return { counts: counts, starts: starts };
   }
 
+  var STOP_WORDS = ('the a an and are was were with that this these those have has had having for from they them their there here when where what who whom why how all any both each few more most other some such no nor not only own same so than too very can will just should could would about into over after before between through during out off again further then once also i you he she we me him her us my your his its our am is be been being do does did doing dream dreams dreamt dreamed dont cant wont isnt arent wasnt werent didnt doesnt im ive id youre youve youll youd hes hell hed shes shell shed its were well wed theyre theyve theyll theyd thats theres heres whats whos hows thats isnt let lets get got make made many much own still even back way thing things').split(' ');
+  var STOP_WORD_SET = {};
+  STOP_WORDS.forEach(function (w) { STOP_WORD_SET[w] = true; });
+
+  function wordStats() {
+    if (entries.length < 3) return [];
+    var names = {};
+    entries.forEach(function (e) {
+      (e.people || []).forEach(function (p) { names[personKey(p)] = true; });
+    });
+    var map = {};
+    entries.forEach(function (e) {
+      var text = ((e.title || '') + ' ' + (e.text || '')).toLowerCase();
+      var words = text.match(/[a-z][a-z'-]{3,}/g) || [];
+      var seen = {};
+      words.forEach(function (raw) {
+        var w = raw.replace(/^'+|'+$/g, '').replace(/'s$/, '');
+        if (w.length < 4 || STOP_WORD_SET[w] || names[w] || seen[w]) return;
+        seen[w] = true;
+        map[w] = (map[w] || 0) + 1;
+      });
+    });
+    return Object.keys(map).map(function (w) { return { word: w, n: map[w] }; })
+      .filter(function (x) { return x.n >= 2; })
+      .sort(function (a, b) { return b.n - a.n || a.word.localeCompare(b.word); })
+      .slice(0, 12);
+  }
+
+  function personToneCounts(key) {
+    var counts = [0, 0, 0, 0, 0, 0, 0];
+    var n = 0;
+    entries.forEach(function (e) {
+      if (!entryHasPerson(e, key)) return;
+      var v = e.scales ? e.scales.tone : null;
+      if (v !== null && v !== undefined && counts[v] !== undefined) { counts[v]++; n++; }
+    });
+    return { counts: counts, n: n };
+  }
+
   function renderPatterns() {
     var el = $('#viewPatterns');
     if (!entries.length) {
@@ -1213,6 +1263,34 @@
         '</button>';
       });
       html += '</section>';
+    }
+
+    var toneScale = SCALES.filter(function (s) { return s.key === 'tone'; })[0] || SCALES[0];
+    var toneRows = '';
+    ppl.slice(0, 6).forEach(function (p) {
+      var st = personToneCounts(p.key);
+      if (!st.n) return;
+      var mode = st.counts.indexOf(Math.max.apply(null, st.counts));
+      var segs = st.counts.map(function (c, i) {
+        if (!c) return '';
+        var a = (0.16 + i * 0.11).toFixed(2);
+        return '<span style="flex:' + c + ';background:rgba(182,168,255,' + a + ')" title="' + c + ' x ' + esc(toneScale.words[i]) + '"></span>';
+      }).join('');
+      toneRows += '<div class="mood">' +
+        '<div class="prow-top"><span class="pname">' + esc(p.label) + '</span><span class="pcount">mostly ' + esc(toneScale.words[mode]) + '</span></div>' +
+        '<div class="dist">' + segs + '</div>' +
+        '<div class="dist-labels"><span>unsettling</span><span>comforting</span></div>' +
+      '</div>';
+    });
+    if (toneRows) html += '<section class="sec"><h3 class="sec-t">People and tone</h3>' + toneRows + '</section>';
+
+    var words = wordStats();
+    if (words.length) {
+      html += '<section class="sec"><h3 class="sec-t">Recurring words</h3>' +
+        '<div class="wtags">' + words.map(function (w) {
+          return '<button type="button" class="wtag" data-word="' + esc(w.word) + '">' + esc(w.word) + '<b>' + w.n + '</b></button>';
+        }).join('') + '</div>' +
+        '<p class="pnote">In at least two dreams — tap one to see them.</p></section>';
     }
 
     var moodHTML = '';
@@ -1265,6 +1343,26 @@
     });
     if (v === 'patterns') renderPatterns();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function applyWordFilter(word) {
+    query = word;
+    activePeople = {};
+    toneFilter = 'any';
+    whenFilter = 'any';
+    rewriteFilter = 'any';
+    dateFrom = '';
+    dateTo = '';
+    $('#searchInput').value = word;
+    $('#toneFilter').value = 'any';
+    $('#whenFilter').value = 'any';
+    $('#rewriteFilter').value = 'any';
+    $('#dateFrom').value = '';
+    $('#dateTo').value = '';
+    $('#dateRangeWrap').hidden = true;
+    setView('list');
+    resetPaging();
+    render();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
@@ -1322,6 +1420,9 @@
   });
 
   $('#viewPatterns').addEventListener('click', function (ev) {
+    var wordBtn = ev.target.closest('[data-word]');
+    if (wordBtn) { applyWordFilter(wordBtn.dataset.word); return; }
+
     var row = ev.target.closest('[data-person-key]');
     if (!row) return;
     var key = row.dataset.personKey;
