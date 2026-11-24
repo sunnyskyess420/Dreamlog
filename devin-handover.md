@@ -1,7 +1,7 @@
 # Dreamlog — handover to Devin
 
-**Status:** Sessions 1–3 complete and browser-tested. Usable today; unfinished in a few specific places listed below.
-**Artifact:** one file, `dreamlog.html` (~45 KB, ~1,140 lines). No repo yet — initialise one containing this file and this document.
+**Status:** Complete through P0/P1 and the smaller polish items. Private repo: <https://github.com/sunnyskyess420/Dreamlog> — keep it private.
+**Artifact:** one file, `dreamlog.html`, plus this document. No build step.
 **Owner context:** personal, private tool. The owner works in short sessions and reviews changes by opening the file, so keep diffs small and self-contained.
 
 ---
@@ -33,7 +33,7 @@ The owner's dreams are sensitive and recurring. Treat the content as confidentia
 | Language | UI copy is English, sentence case, no emoji, no exclamation marks. Calm, non-clinical, never diagnostic. |
 | Sample data | Never insert example dreams containing sexual or family content. Use neutral, invented imagery if you need fixtures. |
 
-Voice: the app reads a rewrite aloud using `speechSynthesis` (device voice, nothing recorded, no microphone). The optional "Dictate" button uses the browser's own speech-recognition service and warns the user that audio goes to that provider — keep that warning if you touch it.
+Voice: the app reads a rewrite aloud using `speechSynthesis` with a pace control (device voice, nothing recorded, no microphone). Dictation/speech-recognition was removed at the owner's request — do not re-add it.
 
 ---
 
@@ -63,6 +63,11 @@ python -m http.server 8080
 10. "Yes, it did" / "Not once" → counter increments, card stays open.
 11. Export → valid JSON, all fields present.
 12. DevTools Network tab stays empty through all of the above.
+13. Restore a backup → confirmation shows add/update/skip counts, merges by `id`, never deletes.
+14. Edit dream → preserves `id`, original `at`, and `rewrite`; auto-titled dreams refresh the derived title.
+15. Close capture mid-draft → reopen restores it; saving clears it.
+16. Search filters title/text; a Patterns person row filters Dreams and shows the tone trend; Clear restores all.
+17. Saving a second rewrite keeps `history`; Print opens a printable page; Pace changes read-aloud rate.
 
 ---
 
@@ -102,28 +107,31 @@ Two fixed overlays using the same pattern: `.sheet` (`#sheet` = capture, `#studi
     "stuck": "the last door",
     "text": "the alternate version",
     "at": "2026-11-24T18:40:00.000Z",
-    "checks": [{ "at": "2026-11-24T20:00:00.000Z", "returned": false }]
+    "checks": [{ "at": "2026-11-24T20:00:00.000Z", "returned": false }],
+    "history": [{ "stuck": "the last door", "text": "previous version", "at": "2026-11-24T18:30:00.000Z" }]
   }
 }
 ```
 
 - Array order is newest-first (`unshift` on save); it is the display order.
-- `autoTitle: true` means the title was derived from `text` at save time, so the card hides the duplicate preview line.
+- `autoTitle: true` means the title was derived from `text` at save time, so the card hides the duplicate preview line. In edit mode an auto-titled dream shows a blank title field with the derived title as placeholder.
 - `scales` values are integers `0–6` or `null` (unanswered). Bucket labels live in `SCALES[].words`.
-- `rewrite` is optional. `checks` is appended, never replaced.
+- `rewrite` is optional. `checks` is appended, never replaced. `history` is optional, newest-first, capped at 5 previous versions.
+- Capture drafts autosave to `sessionStorage['dreamlog.capture.v1']` with an in-memory fallback, and are cleared on save.
 
 ### Function map (all inside the IIFE)
 
 | Area | Functions |
 |---|---|
-| Storage | `load()`, `persist()` — both wrapped in try/catch; failure falls back to an in-memory array and a toast |
+| Storage | `load()`, `persist()` — both wrapped in try/catch; quota and blocked-storage failures fall back to memory and toast |
 | Helpers | `$`, `esc`, `uid`, `dayKey`, `dayLabel`, `timeLabel`, `truncate`, `toast`, `ago`, `byId` |
-| Scales | `SCALES`, `buildScales()`, `paintScales()`, `scaleSummary()` |
-| List | `render()`, `cardHTML()` |
-| Patterns | `peopleStats()`, `weekly()`, `renderPatterns()`, `setView()` |
-| Capture | `openSheet()`, `closeSheet()`, `isDirty()`, `renderChips()`, `peopleCounts()`, `renderSuggest()`, `addPerson()` |
+| Scales | `SCALES`, `buildScales()`, `paintScales()`, `scaleSummary()`, `cleanScales()` |
+| List | `render()`, `cardHTML()`, `visibleEntries()`, `filterBarHTML()`, `clearFilters()`, `personEntries()`, `toneTrendHTML()` |
+| Patterns | `peopleStats()`, `weekly()` (calendar weeks), `renderPatterns()`, `setView()` |
+| Capture | `openSheet()`, `openEditSheet()`, `closeSheet()`, `isDirty()`, `applySnapshot()`, `entrySnapshot()`, `syncCaptureDraft()`, `readCaptureDraft()`, `clearCaptureDraft()`, `renderChips()`, `peopleCounts()`, `renderSuggest()`, `addPerson()` |
+| Import/export/print | `cleanEntry()`, `cleanRewrite()`, `cleanHistory()`, `planImport()`, `importRows()`, export handler, `printRewrite()` |
 | Studio | `openStudio()`, `closeStudio()`, `speak()`, `stopSpeech()` |
-| Misc | export handler (`#exportBtn`), `toggle` capture listener that keeps `openId` so a re-render preserves the expanded card |
+| Misc | `toggle` capture listener keeps `openId` so re-renders preserve the expanded card; person-row clicks set `activePersonKey`/`activePersonLabel` |
 
 Rendering is string concatenation with `esc()` on every user value. If you introduce templating, keep the escaping.
 
@@ -138,56 +146,38 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - Capture: people chips with typed entry, Enter/comma to commit, Backspace to remove, suggestions ranked by frequency, deduplicated case-insensitively.
 - Optional title; auto-title from text with word-boundary truncation.
 - Three 7-point scales, tap again to clear.
+- Draft rescue via `sessionStorage`/memory; capture sheet doubles as edit mode for originals.
 - List grouped Today / Yesterday / weekday, time stamp, 2-line preview, people pills with `+N`, mood summary.
-- Expand for full text, delete with confirmation.
-- Patterns: headline count and span, top person sentence, up to 8 people with counts, "unsettling" tally and last-seen, tone/intensity/vividness distribution bars with modal word, rolling 8-week rhythm bars.
-- Rewrite studio: stuck moment, six prompt angles, new version, read-aloud, save, edit later, "has it come back" check-ins with a running tally.
-- Export to JSON download.
-- Optional dictation with an explicit provider warning.
+- Search over title and text; person filter from Patterns with a tone trend.
+- Expand for full text, delete with confirmation, edit original dream.
+- Patterns: headline count and span, top person sentence, up to 8 clickable people with counts, "unsettling" tally and last-seen, tone/intensity/vividness distribution bars with modal word, calendar-week rhythm bars.
+- Rewrite studio: stuck moment, six prompt angles, new version, read-aloud with pace control, save, edit later, "has it come back" check-ins, up to 5 previous versions, printable page.
+- Export/import JSON backup; import merges by `id` and reports skipped rows.
 
 ---
 
 ## 6. Known gaps
 
-1. **No import.** Export exists; a restored backup cannot be loaded. This is the biggest data-loss risk.
-2. **No way to edit an original dream** (title, text, people, scales). Only rewrites are editable.
-3. **No draft recovery** — closing the capture sheet mid-sentence offers discard or nothing; the text is lost either way.
-4. **No quota guard** beyond a toast. `localStorage` is ~5 MB; text-only entries are small, but audio was deliberately avoided.
-5. **Patterns uses rolling 7-day buckets**, not calendar weeks — labels say so ("8 weeks ago … this week") but it can read oddly.
-6. **No search or paging**; fine up to a few hundred entries.
-7. **Speech voices vary** by OS/browser; no rate control in the UI (rate is fixed at 0.82, pitch 0.95).
-8. **Restoring an open card** depends on `openId` plus `data-id`; any new re-render path must preserve it or the card collapses mid-interaction.
-9. Empty `title` on old/seeded entries falls back to a text snippet; new saves always carry a title.
+1. **No paging** for very large libraries; search exists and the app is comfortable to a few hundred entries.
+2. **Speech voices vary** by OS/browser; pace is controllable, voice choice is not.
+3. **`localStorage` is ~5 MB**; quota failures now warn clearly, but there is no automatic export prompt.
+4. Empty `title` on old/seeded entries falls back to a text snippet; new saves always carry a title.
+5. `file://` localStorage is browser-profile scoped; iOS Safari can behave inconsistently, so keep testing over `http://localhost` on mobile.
 
 ---
 
 ## 7. Roadmap
 
-### P0 — finish the safety loop
+### Done
 
-**1. Import a backup**
-- `<input type="file" accept="application/json">`, read with `FileReader`.
-- Parse, validate it is an array of objects with string `id` and `at`; skip malformed rows and report `imported N, skipped M`.
-- Merge by `id`: never overwrite an existing entry with an older `at`; never delete anything.
-- Re-sort newest-first, `persist()`, `render()`, refresh Patterns if visible.
-- Show a confirmation with counts before writing.
+- **P0 safety loop:** JSON import with validation/merge-by-`id`, edit-original mode, draft rescue.
+- **P1 usefulness:** free-text search, person filter from Patterns with tone trend.
+- **Polish:** quota/failure toast, read-aloud pace control, calendar-week rhythm labels, rewrite version history (5), printable rewrite page.
+- **Removed:** dictation/speech-recognition at the owner's request.
 
-**2. Edit an original dream**
-- Reuse the capture sheet in an edit mode (`editingId`), prefilled, header title "Edit dream", Save updates in place and preserves `id`, `at`, `rewrite`.
-- Delete stays where it is (card body), not in the sheet.
+### Parked
 
-**3. Draft rescue**
-- Keep the in-progress capture in memory (or `sessionStorage`) and restore it if the sheet is dismissed accidentally; clear on save.
-
-### P1 — make the pattern view useful for one person
-
-- Tap a person in Patterns → filtered list of that person's dreams, plus their tone trend over time.
-- Free-text search over `title` and `text` in the Dreams tab.
-
-### P2 — only if the owner asks
-
-- Installability (manifest + service worker) — requires hosting, which was declined, so treat as parked.
-- Export a rewrite as a printable page.
+- Installability (manifest + service worker) — requires hosting, which was declined.
 
 ---
 
@@ -204,7 +194,7 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 ## 9. Definition of done for the next release
 
 - `dreamlog.html` still opens by double-click and runs with the Network tab empty.
-- All 12 manual checks in §3 pass.
+- All manual checks in §3 pass.
 - Existing `dreamlog.v1` data loads unchanged; no migration needed, or a migration that runs once and is idempotent.
 - No new globals outside the IIFE; no `console.log` left in.
 - Copy stays calm and non-clinical; no emoji.
@@ -213,6 +203,8 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 
 ## 10. Open questions for the owner
 
-1. Should importing a backup merge or fully replace? (Recommend merge by `id`.)
-2. Is a person-level filtered view actually wanted, or is the current summary enough?
-3. Should rewrites be able to reference an earlier rewrite (version history), or is one current version sufficient?
+Resolved:
+
+1. Import merges by `id` and never deletes local entries.
+2. Person-level filtered view was wanted and is implemented.
+3. Rewrites keep a simple history of up to 5 previous versions.
