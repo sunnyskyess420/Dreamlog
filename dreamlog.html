@@ -139,6 +139,17 @@
   }
   .search input:focus{border-color:rgba(182,168,255,.45)}
   .search input::placeholder{color:#5a5473}
+  .controls{display:flex; flex-wrap:wrap; gap:8px; margin-top:9px}
+  .controls label{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint);
+  }
+  .controls select{
+    padding:6px 9px; border-radius:999px; background:var(--field);
+    border:1px solid var(--line); color:var(--dim); font-family:var(--sans);
+    font-size:12px; letter-spacing:0; text-transform:none; outline:none;
+  }
+  .controls select:focus{border-color:rgba(182,168,255,.45)}
 
   .filterbar{
     margin:0 6px 16px; padding:12px 14px; border-radius:14px;
@@ -147,6 +158,7 @@
   .filter-main{display:flex; align-items:center; justify-content:space-between; gap:12px}
   .filter-title{font-family:var(--serif); font-size:15px; color:#e6e0f7}
   .filter-trend{margin-top:10px}
+  .otd-sub{margin:0 6px 12px}
   .bars.trend-bars{height:44px}
   .bars.trend-bars i{max-width:16px}
 
@@ -365,11 +377,18 @@
     position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 92px); transform:translate(-50%, 8px);
     z-index:60; max-width:calc(100% - 40px);
     padding:10px 17px; border-radius:999px; font-size:13px; text-align:center;
+    display:flex; align-items:center; justify-content:center; gap:10px;
     background:#241f42; border:1px solid rgba(182,168,255,.28); color:#e8e2ff;
     box-shadow:0 12px 30px -12px rgba(0,0,0,.9);
     opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
   }
   .toast.on{opacity:1; transform:translate(-50%, 0)}
+  .toast-act{
+    background:none; border:0; padding:0; cursor:pointer;
+    font-family:var(--sans); font-size:12.5px; color:#cfc2ff; text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .toast-act:hover{color:#efe9ff}
 
   @media (max-width:380px){
     .dot{width:28px}
@@ -395,7 +414,46 @@
 
 <main>
   <section id="viewList">
-    <div class="search" id="searchWrap"><input id="searchInput" type="search" placeholder="Search titles and text" autocomplete="off"></div>
+    <div class="search" id="searchWrap">
+      <input id="searchInput" type="search" placeholder="Search titles and text" autocomplete="off">
+      <div class="controls">
+        <label>Tone
+          <select id="toneFilter">
+            <option value="any">Any</option>
+            <option value="untagged">Untagged</option>
+            <option value="unsettling">Unsettling</option>
+            <option value="neutral">Neutral</option>
+            <option value="comforting">Comforting</option>
+          </select>
+        </label>
+        <label>When
+          <select id="whenFilter">
+            <option value="any">Any time</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">Last 30 days</option>
+            <option value="year">This year</option>
+          </select>
+        </label>
+        <label>Rewrites
+          <select id="rewriteFilter">
+            <option value="any">Any</option>
+            <option value="with">With rewrite</option>
+            <option value="without">Without rewrite</option>
+          </select>
+        </label>
+        <label>Sort
+          <select id="sortMode">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="vivid">Most vivid</option>
+            <option value="intense">Most intense</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </label>
+      </div>
+    </div>
     <div id="list"></div>
     <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></p>
   </section>
@@ -545,6 +603,11 @@
   function timeLabel(d) {
     return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   }
+  function cardWhenLabel(d) {
+    var opts = { weekday: 'short', day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return d.toLocaleDateString(undefined, opts) + ' · ' + timeLabel(d);
+  }
   function truncate(str, n) {
     if (str.length <= n) return str;
     var cut = str.slice(0, n);
@@ -557,12 +620,27 @@
   }
 
   var toastTimer;
-  function toast(msg) {
+  function toast(msg, actionLabel, actionFn, ms) {
     var t = $('#toast');
-    t.textContent = msg;
+    t.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    t.appendChild(span);
+    if (actionLabel && actionFn) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-act';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', function () {
+        clearTimeout(toastTimer);
+        t.classList.remove('on');
+        actionFn();
+      });
+      t.appendChild(btn);
+    }
     t.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2400);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, ms || 2400);
   }
 
   /* ---------------- scales ---------------- */
@@ -621,16 +699,78 @@
     return entries.filter(function (e) { return entryHasPerson(e, key); });
   }
 
+  function scaleValue(e, key) {
+    var v = e && e.scales ? e.scales[key] : null;
+    return v === null || v === undefined ? null : v;
+  }
+
+  function toneFilterMatch(e) {
+    var v = scaleValue(e, 'tone');
+    if (toneFilter === 'any') return true;
+    if (toneFilter === 'untagged') return v === null;
+    if (v === null) return false;
+    if (toneFilter === 'unsettling') return v <= 2;
+    if (toneFilter === 'neutral') return v === 3;
+    if (toneFilter === 'comforting') return v >= 4;
+    return true;
+  }
+
+  function startOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function whenFilterMatch(e) {
+    if (whenFilter === 'any') return true;
+    var t = entryTime(e);
+    if (!isFinite(t) || !t) return false;
+    var day = startOfDay(new Date(t));
+    var today = startOfDay(new Date());
+    var diff = Math.round((today - day) / 86400000);
+    if (whenFilter === 'today') return diff === 0;
+    if (whenFilter === 'yesterday') return diff === 1;
+    if (whenFilter === 'week') return diff >= 0 && diff < 7;
+    if (whenFilter === 'month') return diff >= 0 && diff < 30;
+    if (whenFilter === 'year') return new Date(t).getFullYear() === new Date().getFullYear();
+    return true;
+  }
+
+  function rewriteFilterMatch(e) {
+    if (rewriteFilter === 'any') return true;
+    if (rewriteFilter === 'with') return !!e.rewrite;
+    if (rewriteFilter === 'without') return !e.rewrite;
+    return true;
+  }
+
+  function sortVisible(list) {
+    function scaleNum(e, key) {
+      var v = scaleValue(e, key);
+      return v === null ? -1 : v;
+    }
+    return list.sort(function (a, b) {
+      if (sortMode === 'oldest') return entryTime(a) - entryTime(b);
+      if (sortMode === 'vivid') return scaleNum(b, 'vivid') - scaleNum(a, 'vivid') || entryTime(b) - entryTime(a);
+      if (sortMode === 'intense') return scaleNum(b, 'intensity') - scaleNum(a, 'intensity') || entryTime(b) - entryTime(a);
+      if (sortMode === 'title') {
+        var at = (a.title || a.text || '').toLowerCase();
+        var bt = (b.title || b.text || '').toLowerCase();
+        return at.localeCompare(bt) || entryTime(b) - entryTime(a);
+      }
+      return entryTime(b) - entryTime(a);
+    });
+  }
+
   function visibleEntries() {
     var q = query.trim().toLowerCase();
-    return entries.filter(function (e) {
+    var out = entries.filter(function (e) {
       if (activePersonKey && !entryHasPerson(e, activePersonKey)) return false;
       if (q) {
         var hay = ((e.title || '') + ' ' + (e.text || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
+      if (!toneFilterMatch(e) || !whenFilterMatch(e) || !rewriteFilterMatch(e)) return false;
       return true;
     });
+    return sortVisible(out);
   }
 
   function toneTrendHTML(key) {
@@ -649,14 +789,35 @@
       '<div class="dist-labels"><span>unsettling</span><span>comforting</span></div>';
   }
 
+  var TONE_LABELS = {
+    any: 'Any tone', untagged: 'Untagged', unsettling: 'Unsettling',
+    neutral: 'Neutral', comforting: 'Comforting'
+  };
+  var WHEN_LABELS = {
+    any: 'Any time', today: 'Today', yesterday: 'Yesterday',
+    week: 'Last 7 days', month: 'Last 30 days', year: 'This year'
+  };
+
+  function activeFilterLabels() {
+    var labels = [];
+    if (activePersonKey) labels.push('Dreams with ' + activePersonLabel);
+    if (query.trim()) labels.push('matching “' + query.trim() + '”');
+    if (toneFilter !== 'any') labels.push(TONE_LABELS[toneFilter] || toneFilter);
+    if (whenFilter !== 'any') labels.push(WHEN_LABELS[whenFilter] || whenFilter);
+    if (rewriteFilter === 'with') labels.push('has a rewrite');
+    if (rewriteFilter === 'without') labels.push('no rewrite');
+    return labels;
+  }
+
+  function hasActiveFilters() {
+    return activeFilterLabels().length > 0;
+  }
+
   function filterBarHTML() {
-    var q = query.trim();
-    if (!activePersonKey && !q) return '';
-    var title = '';
-    if (activePersonKey) title = 'Dreams with ' + activePersonLabel;
-    if (q) title += (title ? ' · ' : '') + 'matching “' + q + '”';
+    var labels = activeFilterLabels();
+    if (!labels.length) return '';
     return '<div class="filterbar">' +
-      '<div class="filter-main"><span class="filter-title">' + esc(title) + '</span>' +
+      '<div class="filter-main"><span class="filter-title">' + esc(labels.join(' · ')) + '</span>' +
       '<button type="button" class="link" data-clear-filters>Clear</button></div>' +
       (activePersonKey ? '<div class="filter-trend">' + toneTrendHTML(activePersonKey) + '</div>' : '') +
     '</div>';
@@ -666,7 +827,25 @@
     query = '';
     activePersonKey = null;
     activePersonLabel = '';
+    toneFilter = 'any';
+    whenFilter = 'any';
+    rewriteFilter = 'any';
     $('#searchInput').value = '';
+    $('#toneFilter').value = 'any';
+    $('#whenFilter').value = 'any';
+    $('#rewriteFilter').value = 'any';
+  }
+
+  function onThisDayEntries() {
+    var now = new Date();
+    var out = [];
+    entries.forEach(function (e) {
+      var d = new Date(e.at);
+      if (isNaN(d.getTime())) return;
+      if (d.getFullYear() === now.getFullYear()) return;
+      if (d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) out.push(e);
+    });
+    return out.sort(function (a, b) { return entryTime(b) - entryTime(a); }).slice(0, 3);
   }
 
   /* ---------------- list ---------------- */
@@ -701,28 +880,44 @@
       return;
     }
 
+    var chronological = sortMode === 'newest' || sortMode === 'oldest';
     var html = filterBarHTML();
+    if (!hasActiveFilters() && chronological) {
+      var memories = onThisDayEntries();
+      if (memories.length) {
+        html += '<section class="otd"><h2 class="day">On this day</h2>' +
+          '<p class="pnote otd-sub">Same date, earlier years.</p>' +
+          memories.map(function (e) { return cardHTML(e, new Date(e.at), true); }).join('') +
+        '</section>';
+      }
+    }
     var last = null;
     visible.forEach(function (e) {
       var d = new Date(e.at);
-      var k = dayKey(d);
-      if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(d)) + '</h2>'; last = k; }
-      html += cardHTML(e, d);
+      if (chronological) {
+        var k = dayKey(d);
+        if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(d)) + '</h2>'; last = k; }
+      }
+      html += cardHTML(e, d, !chronological);
     });
     listEl.innerHTML = html;
     if (openId) {
       var cards = listEl.querySelectorAll('.card');
       var found = null;
+      var fallback = null;
       for (var i = 0; i < cards.length; i++) {
-        if (cards[i].dataset.id === openId) { found = cards[i]; break; }
+        if (cards[i].dataset.id !== openId) continue;
+        if (!cards[i].closest('.otd')) { found = cards[i]; break; }
+        if (!fallback) fallback = cards[i];
       }
+      if (!found) found = fallback;
       if (found) found.querySelector('details').open = true;
       else openId = null;
     }
     if (view === 'patterns') renderPatterns();
   }
 
-  function cardHTML(e, d) {
+  function cardHTML(e, d, showDate) {
     var people = e.people || [];
     var shown = people.slice(0, 4);
     var extra = people.length - shown.length;
@@ -775,7 +970,7 @@
     return '<article class="card" data-id="' + esc(e.id) + '">' +
       '<details>' +
         '<summary>' +
-          '<div class="srow"><span class="time">' + esc(timeLabel(d)) + '</span><span class="chev" aria-hidden="true"></span></div>' +
+          '<div class="srow"><span class="time">' + esc(showDate ? cardWhenLabel(d) : timeLabel(d)) + '</span><span class="chev" aria-hidden="true"></span></div>' +
           '<h3>' + esc(e.title || truncate((e.text || '').replace(/\s+/g, ' '), 46) || 'Untitled dream') + (rw ? '<span class="badge">rewritten</span>' : '') + '</h3>' +
           (e.text && !e.autoTitle ? '<p class="excerpt">' + esc(e.text) + '</p>' : '') +
           pills +
@@ -803,6 +998,10 @@
   var query = '';
   var activePersonKey = null;
   var activePersonLabel = '';
+  var toneFilter = 'any';
+  var whenFilter = 'any';
+  var rewriteFilter = 'any';
+  var sortMode = 'newest';
 
   function ago(ts) {
     var day = Math.floor((Date.now() - ts) / 86400000);
@@ -951,6 +1150,23 @@
 
   $('#searchInput').addEventListener('input', function () {
     query = this.value;
+    render();
+  });
+
+  $('#toneFilter').addEventListener('change', function () {
+    toneFilter = this.value;
+    render();
+  });
+  $('#whenFilter').addEventListener('change', function () {
+    whenFilter = this.value;
+    render();
+  });
+  $('#rewriteFilter').addEventListener('change', function () {
+    rewriteFilter = this.value;
+    render();
+  });
+  $('#sortMode').addEventListener('change', function () {
+    sortMode = this.value;
     render();
   });
 
@@ -1331,11 +1547,22 @@
 
     var del = ev.target.closest('[data-del]');
     if (del) {
-      if (!window.confirm('Delete this dream? This cannot be undone.')) return;
-      entries = entries.filter(function (e) { return e.id !== del.dataset.del; });
+      var delId = del.dataset.del;
+      var delIndex = -1;
+      var delEntry = null;
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].id === delId) { delIndex = i; delEntry = entries[i]; break; }
+      }
+      if (!delEntry) return;
+      entries.splice(delIndex, 1);
       persist();
       render();
-      toast('Deleted');
+      toast('Dream deleted', 'Undo', function () {
+        entries.splice(Math.min(delIndex, entries.length), 0, delEntry);
+        persist();
+        render();
+        toast('Restored');
+      }, 7000);
       return;
     }
 

@@ -148,8 +148,9 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 - Three 7-point scales, tap again to clear.
 - Draft rescue via `sessionStorage`/memory; capture sheet doubles as edit mode for originals.
 - List grouped Today / Yesterday / weekday, time stamp, 2-line preview, people pills with `+N`, mood summary.
-- Search over title and text; person filter from Patterns with a tone trend.
-- Expand for full text, delete with confirmation, edit original dream.
+- On-this-day memories from the same calendar date in earlier years.
+- Search over title and text; person filter from Patterns with tone trend; tone/when/rewrite filters and sort modes.
+- Expand for full text, delete with timed undo, edit original dream.
 - Patterns: headline count and span, top person sentence, up to 8 clickable people with counts, "unsettling" tally and last-seen, tone/intensity/vividness distribution bars with modal word, calendar-week rhythm bars.
 - Rewrite studio: stuck moment, six prompt angles, new version, read-aloud with pace control, save, edit later, "has it come back" check-ins, up to 5 previous versions, printable page.
 - Export/import JSON backup; import merges by `id` and reports skipped rows.
@@ -172,7 +173,7 @@ Scale dots are `role="radio"` inside a `role="radiogroup"` with `aria-checked`; 
 
 - **P0 safety loop:** JSON import with validation/merge-by-`id`, edit-original mode, draft rescue.
 - **P1 usefulness:** free-text search, person filter from Patterns with tone trend.
-- **Polish:** quota/failure toast, read-aloud pace control, calendar-week rhythm labels, rewrite version history (5), printable rewrite page.
+- **Polish:** quota/failure toast, read-aloud pace control, calendar-week rhythm labels, rewrite version history (5), printable rewrite page, delete undo, Dreams filters/sort, on-this-day memories.
 - **Removed:** dictation/speech-recognition at the owner's request.
 - **PWA/hosting:** manifest, icons, service worker, `vercel.json`, `.vercelignore`; deployed to Vercel at `https://dreamlog-pi.vercel.app`.
 
