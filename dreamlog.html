@@ -327,8 +327,9 @@
   .tab:hover{color:var(--dim)}
   .tab.on{color:#efeaff; border-bottom-color:rgba(var(--accent-rgb),.75)}
   html[data-theme="light"] .tab.on{color:var(--ink);}
+  .actions{margin-left:auto; display:flex; align-items:center; gap:8px}
   .theme-btn{
-    margin-left:auto; background:none; border:1px solid var(--line-2); border-radius:999px;
+    background:none; border:1px solid var(--line-2); border-radius:999px;
     padding:4px 11px; cursor:pointer; font-family:var(--sans); font-size:11px;
     letter-spacing:.06em; text-transform:uppercase; color:var(--dim);
   }
@@ -480,6 +481,21 @@
   html[data-theme="light"] ::placeholder{color:var(--faint);}
   html[data-theme="light"] .date-range input{color-scheme:light;}
 
+  /* ---------- quick hide ---------- */
+  body.is-hidden header,
+  body.is-hidden main,
+  body.is-hidden .fab,
+  body.is-hidden .sheet,
+  body.is-hidden .toast{visibility:hidden}
+  #privacyCover{
+    position:fixed; inset:0; z-index:70; display:none;
+    align-items:center; justify-content:center; background:var(--bg);
+  }
+  #privacyCover.open{display:flex}
+  .privacy-inner{text-align:center; padding:24px}
+  .privacy-brand{font-family:var(--serif); font-size:30px; color:#f0ecff; margin-bottom:20px}
+  html[data-theme="light"] .privacy-brand{color:var(--ink)}
+
   @media (max-width:380px){
     .dot{width:28px}
     .brand{font-size:18px}
@@ -499,7 +515,10 @@
   <div class="hinner tabs" role="tablist" aria-label="Views">
     <button class="tab on" type="button" role="tab" aria-selected="true" data-view="list">Dreams</button>
     <button class="tab" type="button" role="tab" aria-selected="false" data-view="patterns">Patterns</button>
-    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle color theme">Light</button>
+    <div class="actions">
+      <button class="theme-btn" id="hideBtn" type="button">Hide</button>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle color theme">Light</button>
+    </div>
   </div>
 </header>
 
@@ -641,6 +660,13 @@
       <p class="fineprint">Stays on this device, like the dream itself.</p>
     </div>
   </form>
+</div>
+
+<div id="privacyCover" aria-hidden="true">
+  <div class="privacy-inner">
+    <div class="privacy-brand">Dreamlog</div>
+    <button class="save" id="showBtn" type="button">Show</button>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1746,6 +1772,19 @@
     applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
   });
   applyTheme(currentTheme());
+
+  /* ---------------- quick hide ---------------- */
+  var privacyCover = $('#privacyCover');
+  function setPrivacyHidden(on) {
+    document.body.classList.toggle('is-hidden', on);
+    if (privacyCover) {
+      privacyCover.classList.toggle('open', on);
+      privacyCover.setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    if (on) stopSpeech();
+  }
+  $('#hideBtn').addEventListener('click', function () { setPrivacyHidden(true); });
+  $('#showBtn').addEventListener('click', function () { setPrivacyHidden(false); });
 
   /* ---------------- wire up ---------------- */
   buildScales();
