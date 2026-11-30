@@ -194,6 +194,17 @@
   .more:hover{color:var(--ink); border-color:rgba(var(--accent-rgb),.4)}
   .store-note{margin:0 auto 12px; max-width:430px; text-align:center; font-size:11.5px; color:var(--faint); line-height:1.55}
 
+  .nodream{display:flex; align-items:center; gap:10px; margin:0 6px 12px; flex-wrap:wrap}
+  .nodream .pnote{font-size:11.5px}
+  .nodream-panel{display:flex; align-items:center; gap:8px; margin:0 6px 14px; flex-wrap:wrap}
+  .nodream-panel label{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--faint)}
+  .nodream-panel input{
+    padding:8px 10px; border-radius:10px; background:var(--field);
+    border:1px solid var(--line); color:var(--ink); font-family:var(--sans); font-size:13px; outline:none;
+  }
+  .nodream-panel input:focus{border-color:rgba(var(--accent-rgb),.45)}
+  .nodream-card h3{color:var(--dim)}
+
   .filterbar{
     margin:0 6px 16px; padding:12px 14px; border-radius:14px;
     border:1px solid var(--line); background:rgba(255,255,255,.015);
@@ -573,6 +584,15 @@
         </label>
       </div>
     </div>
+    <div class="nodream">
+      <button type="button" class="link" id="noDreamBtn">No dream remembered</button>
+      <span class="pnote">Mark a night when nothing came back.</span>
+    </div>
+    <div class="nodream-panel" id="noDreamPanel" hidden>
+      <label>Night <input type="date" id="noDreamDate"></label>
+      <button type="button" class="mini" id="noDreamSave">Mark night</button>
+      <button type="button" class="link" id="noDreamCancel">Cancel</button>
+    </div>
     <div id="list"></div>
     <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></p>
     <p class="store-note" id="storeNote" hidden></p>
@@ -746,6 +766,40 @@
     return { tone: null, intensity: null, vivid: null };
   }
 
+  function isNoDream(e) { return !!(e && e.noDream); }
+  function dreamEntries() { return entries.filter(function (e) { return !isNoDream(e); }); }
+  function noDreamEntries() { return entries.filter(isNoDream); }
+  function dateInputValue(d) {
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function addNoDreamNight(date) {
+    var day = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+    var k = dayKey(day);
+    var exists = entries.some(function (e) {
+      return isNoDream(e) && dayKey(new Date(e.at)) === k;
+    });
+    if (exists) { toast('That night is already marked.'); return false; }
+    var marker = {
+      id: uid(),
+      at: day.toISOString(),
+      title: 'No dream remembered',
+      autoTitle: true,
+      text: '',
+      people: [],
+      scales: blankScales(),
+      noDream: true
+    };
+    var t = entryTime(marker);
+    var idx = 0;
+    while (idx < entries.length && entryTime(entries[idx]) > t) idx++;
+    entries.splice(idx, 0, marker);
+    persist();
+    render();
+    return true;
+  }
+
   var toastTimer;
   function toast(msg, actionLabel, actionFn, ms) {
     var t = $('#toast');
@@ -833,7 +887,7 @@
   }
 
   function peopleEntries() {
-    return entries.filter(entryMatchesPeople);
+    return dreamEntries().filter(entryMatchesPeople);
   }
 
   function peopleFilterLabel() {
@@ -929,6 +983,7 @@
         var hay = ((e.title || '') + ' ' + (e.text || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
+      if (e.noDream) return toneFilter === 'any' && whenFilter === 'any' && rewriteFilter === 'any';
       if (!toneFilterMatch(e) || !whenFilterMatch(e) || !rewriteFilterMatch(e)) return false;
       return true;
     });
@@ -1007,6 +1062,7 @@
     var now = new Date();
     var out = [];
     entries.forEach(function (e) {
+      if (e.noDream) return;
       var d = new Date(e.at);
       if (isNaN(d.getTime())) return;
       if (d.getFullYear() === now.getFullYear()) return;
@@ -1049,9 +1105,13 @@
     var listEl = $('#list');
     var visible = visibleEntries();
     $('#searchWrap').hidden = !entries.length;
-    $('#count').textContent = entries.length
-      ? entries.length + (entries.length === 1 ? ' dream' : ' dreams')
+    var dreams = dreamEntries();
+    var nights = entries.length - dreams.length;
+    var countText = dreams.length
+      ? dreams.length + (dreams.length === 1 ? ' dream' : ' dreams')
       : '';
+    if (nights) countText += (countText ? ' · ' : '') + nights + (nights === 1 ? ' night marked' : ' nights marked');
+    $('#count').textContent = countText;
     renderPeopleFilter();
     updateStoreNote();
 
@@ -1121,6 +1181,21 @@
   }
 
   function cardHTML(e, d, showDate) {
+    if (e.noDream) {
+      return '<article class="card nodream-card" data-id="' + esc(e.id) + '">' +
+        '<details>' +
+          '<summary>' +
+            '<div class="srow"><span class="time">' + esc(showDate ? cardWhenLabel(d) : timeLabel(d)) + '</span><span class="chev" aria-hidden="true"></span></div>' +
+            '<h3>No dream remembered</h3>' +
+            '<p class="excerpt">Nothing came back that night.</p>' +
+          '</summary>' +
+          '<div class="cbody">' +
+            '<p class="full">Marked as a night with no remembered dream.</p>' +
+            '<div><button type="button" class="del" data-del="' + esc(e.id) + '">Delete this note</button></div>' +
+          '</div>' +
+        '</details>' +
+      '</article>';
+    }
     var people = e.people || [];
     var shown = people.slice(0, 4);
     var extra = people.length - shown.length;
@@ -1220,7 +1295,7 @@
 
   function peopleStats() {
     var map = {};
-    entries.forEach(function (e) {
+    dreamEntries().forEach(function (e) {
       (e.people || []).forEach(function (p) {
         var k = String(p).toLowerCase();
         if (!map[k]) map[k] = { key: k, label: p, n: 0, low: 0, last: 0 };
@@ -1254,7 +1329,7 @@
       var end = new Date(start);
       end.setDate(end.getDate() + 7);
       var n = 0;
-      entries.forEach(function (e) {
+      dreamEntries().forEach(function (e) {
         var t = new Date(e.at);
         if (t >= start && t < end) n++;
       });
@@ -1269,13 +1344,14 @@
   STOP_WORDS.forEach(function (w) { STOP_WORD_SET[w] = true; });
 
   function wordStats() {
-    if (entries.length < 3) return [];
+    var dreams = dreamEntries();
+    if (dreams.length < 3) return [];
     var names = {};
-    entries.forEach(function (e) {
+    dreams.forEach(function (e) {
       (e.people || []).forEach(function (p) { names[personKey(p)] = true; });
     });
     var map = {};
-    entries.forEach(function (e) {
+    dreams.forEach(function (e) {
       var text = ((e.title || '') + ' ' + (e.text || '')).toLowerCase();
       var words = text.match(/[a-z][a-z'-]{3,}/g) || [];
       var seen = {};
@@ -1295,7 +1371,7 @@
   function personToneCounts(key) {
     var counts = [0, 0, 0, 0, 0, 0, 0];
     var n = 0;
-    entries.forEach(function (e) {
+    dreamEntries().forEach(function (e) {
       if (!entryHasPerson(e, key)) return;
       var v = e.scales ? e.scales.tone : null;
       if (v !== null && v !== undefined && counts[v] !== undefined) { counts[v]++; n++; }
@@ -1305,21 +1381,26 @@
 
   function renderPatterns() {
     var el = $('#viewPatterns');
-    if (!entries.length) {
+    var dreams = dreamEntries();
+    var nights = noDreamEntries();
+    if (!dreams.length) {
       el.innerHTML = '<div class="empty"><div class="moon" aria-hidden="true"></div>' +
         '<p class="empty-lead">Nothing to read yet.</p>' +
-        '<p class="empty-sub">Patterns need a few dreams to work with. Record three or four and come back.</p></div>';
+        '<p class="empty-sub">' + (nights.length
+          ? nights.length + (nights.length === 1 ? ' night is' : ' nights are') + ' marked — patterns need a few dreams to work with.'
+          : 'Patterns need a few dreams to work with. Record three or four and come back.') + '</p></div>';
       return;
     }
 
-    var days = Math.max(1, Math.round((Date.now() - new Date(entries[entries.length - 1].at).getTime()) / 86400000));
+    var days = Math.max(1, Math.round((Date.now() - new Date(dreams[dreams.length - 1].at).getTime()) / 86400000));
     var weeks = Math.max(1, Math.ceil(days / 7));
-    var html = '<p class="pat-head">' + entries.length + (entries.length === 1 ? ' dream' : ' dreams') +
-      (days < 14 ? ' in the last ' + days + ' days' : ' over about ' + weeks + ' weeks') + '.</p>';
+    var nightNote = nights.length ? ' · ' + nights.length + (nights.length === 1 ? ' night marked' : ' nights marked') : '';
+    var html = '<p class="pat-head">' + dreams.length + (dreams.length === 1 ? ' dream' : ' dreams') +
+      (days < 14 ? ' in the last ' + days + ' days' : ' over about ' + weeks + ' weeks') + nightNote + '.</p>';
 
     var ppl = peopleStats();
     html += ppl.length
-      ? '<p class="pat-sub">' + esc(ppl[0].label) + ' keeps showing up \u2014 ' + ppl[0].n + ' of ' + entries.length + '.</p>'
+      ? '<p class="pat-sub">' + esc(ppl[0].label) + ' keeps showing up \u2014 ' + ppl[0].n + ' of ' + dreams.length + '.</p>'
       : '<p class="pat-sub">No names tagged yet \u2014 that is where the pattern usually starts.</p>';
 
     if (ppl.length) {
@@ -1369,7 +1450,7 @@
     SCALES.forEach(function (s) {
       var counts = [0, 0, 0, 0, 0, 0, 0];
       var answered = 0;
-      entries.forEach(function (e) {
+      dreams.forEach(function (e) {
         var v = e.scales ? e.scales[s.key] : null;
         if (v !== null && v !== undefined && counts[v] !== undefined) { counts[v]++; answered++; }
       });
@@ -1532,7 +1613,7 @@
   function peopleCounts() {
     var map = {};
     var order = [];
-    entries.forEach(function (e) {
+    dreamEntries().forEach(function (e) {
       (e.people || []).forEach(function (p) {
         var k = String(p).toLowerCase();
         if (!map[k]) { map[k] = { label: p, n: 0 }; order.push(k); }
@@ -1794,6 +1875,21 @@
   $('#newBtn').addEventListener('click', openSheet);
   $('#closeBtn').addEventListener('click', function () { closeSheet(false); });
 
+  var noDreamPanel = $('#noDreamPanel');
+  $('#noDreamBtn').addEventListener('click', function () {
+    $('#noDreamDate').value = dateInputValue(new Date());
+    noDreamPanel.hidden = false;
+    $('#noDreamDate').focus();
+  });
+  $('#noDreamCancel').addEventListener('click', function () { noDreamPanel.hidden = true; });
+  $('#noDreamSave').addEventListener('click', function () {
+    var ms = dateInputTime($('#noDreamDate').value);
+    if (ms === null) { toast('Pick a night first.'); return; }
+    var d = new Date(ms);
+    d.setHours(12, 0, 0, 0);
+    if (addNoDreamNight(d)) { noDreamPanel.hidden = true; toast('Night marked'); }
+  });
+
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if ($('#studio').classList.contains('open')) { closeStudio(false); return; }
@@ -1922,7 +2018,7 @@
       entries.splice(delIndex, 1);
       persist();
       render();
-      toast('Dream deleted', 'Undo', function () {
+      toast(delEntry.noDream ? 'Night mark removed' : 'Dream deleted', 'Undo', function () {
         entries.splice(Math.min(delIndex, entries.length), 0, delEntry);
         persist();
         render();
@@ -2018,12 +2114,17 @@
   }
 
   function printPatterns() {
-    if (!entries.length) { toast('Nothing to print yet.'); return; }
+    var dreams = dreamEntries();
+    var nights = noDreamEntries();
+    if (!dreams.length && !nights.length) { toast('Nothing to print yet.'); return; }
     var now = new Date();
     var generated = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + timeLabel(now);
-    var days = Math.max(1, Math.round((Date.now() - new Date(entries[entries.length - 1].at).getTime()) / 86400000));
+    var lastAt = dreams.length ? dreams[dreams.length - 1].at : nights[nights.length - 1].at;
+    var days = Math.max(1, Math.round((Date.now() - new Date(lastAt).getTime()) / 86400000));
     var weeks = Math.max(1, Math.ceil(days / 7));
-    var span = days < 14 ? 'in the last ' + days + ' days' : 'over about ' + weeks + ' weeks';
+    var span = dreams.length ? (days < 14 ? 'in the last ' + days + ' days' : 'over about ' + weeks + ' weeks') : 'marked';
+    var countText = dreams.length ? dreams.length + (dreams.length === 1 ? ' dream' : ' dreams') : 'no dreams';
+    if (nights.length) countText += ' · ' + nights.length + (nights.length === 1 ? ' night marked' : ' nights marked');
     var ppl = peopleStats();
     var toneScale = SCALES.filter(function (s) { return s.key === 'tone'; })[0] || SCALES[0];
     var words = wordStats();
@@ -2050,7 +2151,7 @@
     SCALES.forEach(function (s) {
       var counts = [0, 0, 0, 0, 0, 0, 0];
       var answered = 0;
-      entries.forEach(function (e) {
+      dreams.forEach(function (e) {
         var v = e.scales ? e.scales[s.key] : null;
         if (v !== null && v !== undefined && counts[v] !== undefined) { counts[v]++; answered++; }
       });
@@ -2060,6 +2161,10 @@
     });
     var rhythmItems = wk.starts.map(function (start, i) {
       return 'Week of ' + esc(start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + ': ' + wk.counts[i];
+    });
+    var nightItems = nights.map(function (e) {
+      var d = new Date(e.at);
+      return esc(d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })) + ' — no dream remembered';
     });
 
     var html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -2075,12 +2180,13 @@
         '@media print{body{margin:24px auto}}' +
       '</style></head><body>' +
       '<h1>Dream patterns</h1>' +
-      '<p class="meta">Printed ' + esc(generated) + ' · ' + entries.length + (entries.length === 1 ? ' dream' : ' dreams') + ' ' + esc(span) + '.</p>' +
+      '<p class="meta">Printed ' + esc(generated) + ' · ' + esc(countText) + ' ' + esc(span) + '.</p>' +
       section('Who keeps showing up', list(peopleItems)) +
       section('People and tone', list(toneItems)) +
       section('Recurring words', list(wordItems)) +
       section('How they feel', list(feelItems)) +
       section('Rhythm', list(rhythmItems)) +
+      section('Nights marked', list(nightItems)) +
       '<p class="meta">Printed from Dreamlog on this device.</p>' +
       '</body></html>';
 
@@ -2160,8 +2266,10 @@
       autoTitle: row.autoTitle === true,
       text: typeof row.text === 'string' ? row.text : '',
       people: people,
-      scales: cleanScales(row.scales)
+      scales: cleanScales(row.scales),
+      noDream: row.noDream === true
     };
+    if (out.noDream && !out.title) out.title = 'No dream remembered';
     var rw = cleanRewrite(row.rewrite, out.at);
     if (rw) out.rewrite = rw;
     return out;
