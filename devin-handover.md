@@ -84,13 +84,13 @@ One file, three sections in this order:
 
 ### CSS map (search these comment markers)
 
-`/* ---------- header ---------- */`, `list`, `empty`, `record button`, `sheet`, `tabs`, `patterns`, `rewrite`, `studio`, `toast`.
+`/* ---------- header ---------- */`, `list`, `empty`, `record button`, `sheet`, `tabs`, `patterns`, `check-in`, `rewrite`, `studio`, `toast`.
 
 Design tokens on `:root`: near-black `--bg: #0a0912`, `--ink`, `--dim`, `--faint`, `--line`, accent `--accent: #b6a8ff`, serif stack `--serif` for dream text and titles, `--sans` for UI. Dark only; `color-scheme: dark`. Radii 14–18px. Motion is short and eased; `prefers-reduced-motion` is honoured.
 
 ### Sheets
 
-Two fixed overlays using the same pattern: `.sheet` (`#sheet` = capture, `#studio` = rewrite), toggled with class `.open`, `aria-hidden`, and a `visibility` delay for the transform transition. `showSheet(el)` / `hideSheet(el)` manage `body` overflow — `hideSheet` only clears overflow when no sheet remains open. Esc closes the topmost sheet; unsaved content triggers `confirm()`.
+Three fixed overlays using the same pattern: `.sheet` (`#sheet` = capture, `#studio` = rewrite, `#nsiSheet` = weekly check-in), toggled with class `.open`, `aria-hidden`, and a `visibility` delay for the transform transition. `showSheet(el)` / `hideSheet(el)` manage `body` overflow — `hideSheet` only clears overflow when no sheet remains open. Esc closes the topmost sheet; unsaved content triggers `confirm()`.
 
 ### Data model
 
@@ -118,6 +118,7 @@ Two fixed overlays using the same pattern: `.sheet` (`#sheet` = capture, `#studi
 - `scales` values are integers `0–6` or `null` (unanswered). Bucket labels live in `SCALES[].words`.
 - `rewrite` is optional. `checks` is appended, never replaced. `history` is optional, newest-first, capped at 5 previous versions.
 - Capture drafts autosave to `sessionStorage['dreamlog.capture.v1']` with an in-memory fallback, and are cleared on save.
+- Weekly check-ins are a separate collection in `localStorage['dreamlog.nsi.v1']` (newest-first): `{ id, at, a: [9 ints 0–5], subs: [4 ints], total: 0–20 }`. Each `subs[i]` is the highest answer in its group; `total` is their sum. Question stems and scoring follow the Nightmare Severity Index as described in Maruani et al. 2026; the answer wording and anchors are the app's own. The two keys stay separate — a check-in never touches `dreamlog.v1`.
 
 ### Function map (all inside the IIFE)
 
@@ -128,6 +129,7 @@ Two fixed overlays using the same pattern: `.sheet` (`#sheet` = capture, `#studi
 | Scales | `SCALES`, `buildScales()`, `paintScales()`, `scaleSummary()`, `cleanScales()` |
 | List | `render()`, `cardHTML()`, `visibleEntries()`, `filterBarHTML()`, `clearFilters()`, `personEntries()`, `toneTrendHTML()` |
 | Patterns | `peopleStats()`, `weekly()` (calendar weeks), `renderPatterns()`, `setView()` |
+| Check-in | `NSI`, `nsiScore()`, `buildNsi()`, `paintNsi()`, `openNsi()`, `closeNsi()`, `renderCheckin()`, `nudgeHTML()`, `mergeCheckins()`, `loadNsi()`, `persistNsi()` |
 | Capture | `openSheet()`, `openEditSheet()`, `closeSheet()`, `isDirty()`, `applySnapshot()`, `entrySnapshot()`, `syncCaptureDraft()`, `readCaptureDraft()`, `clearCaptureDraft()`, `renderChips()`, `peopleCounts()`, `renderSuggest()`, `addPerson()` |
 | Import/export/print | `cleanEntry()`, `cleanRewrite()`, `cleanHistory()`, `planImport()`, `importRows()`, export handler, `printRewrite()` |
 | Studio | `openStudio()`, `closeStudio()`, `speak()`, `stopSpeech()` |

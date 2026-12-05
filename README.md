@@ -19,6 +19,7 @@ A private, offline-first dream journal that runs as a single HTML file and an in
 - Paged dream list with search plus tone / when / rewrite filters, custom date range, multi-person filter, and sort modes.
 - Patterns view: people, tone trends, people × tone, recurring words/symbols, calendar-week rhythm.
 - Rewrite studio: stuck moment, prompt angles, read-aloud pace, version history, check-ins, printable page.
+- Weekly check-in: the nine-item Nightmare Severity Index (0–20), with per-part scores, a trend strip and a comparison to the first one.
 - JSON backup import/export with merge-by-`id`.
 - On-this-day memories from earlier years.
 - Installable PWA with offline caching via `manifest.webmanifest` and `sw.js`.

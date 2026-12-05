@@ -387,6 +387,71 @@
   .wtag:hover{color:var(--ink); border-color:rgba(var(--accent-rgb),.4)}
   .wtag b{color:#cfc2ff; font-weight:600; margin-left:6px}
 
+  /* ---------- check-in (nightmare severity) ---------- */
+  #viewCheckin{padding-bottom:72px}
+  .nsi-top{display:flex; align-items:flex-end; gap:12px; margin:16px 4px 0}
+  .nsi-score{font-family:var(--serif); font-size:48px; line-height:.86; color:var(--ink); letter-spacing:-.015em}
+  .nsi-of{font-size:11.5px; color:var(--faint); padding-bottom:7px; line-height:1.3}
+  .nsi-when{margin:9px 4px 0; font-size:12px; color:var(--faint)}
+  .nsi-callout{
+    margin:18px 0 30px; padding:13px 15px; border-radius:13px;
+    border:1px solid rgba(var(--accent-rgb),.2); background:rgba(var(--accent-rgb),.05);
+    font-size:13px; line-height:1.6; color:var(--dim);
+  }
+  .subrow{padding:9px 2px}
+  .sub-bar{height:4px; border-radius:2px; background:rgba(var(--accent-rgb),.1); margin:7px 0 0; overflow:hidden}
+  .sub-bar span{display:block; height:100%; border-radius:2px; background:linear-gradient(90deg, rgba(var(--accent-rgb),.4), var(--accent))}
+  .trend{display:flex; align-items:flex-end; justify-content:flex-start; gap:8px; margin:2px 2px 0}
+  .trend-col{flex:0 1 40px; width:40px; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center}
+  .trend-col i{display:block; width:100%; max-width:26px; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg, var(--accent), rgba(var(--accent-rgb),.32))}
+  .trend-col i.zero{background:rgba(var(--accent-rgb),.14)}
+  .trend-col span{margin-top:7px; font-size:9.5px; letter-spacing:.02em; color:var(--faint); white-space:nowrap}
+  .hist{display:flex; align-items:baseline; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line)}
+  .hist:last-child{border-bottom:0}
+  .hist-when{flex:1 1 auto; font-family:var(--serif); font-size:14.5px; color:var(--ink)}
+  .hist-tot{font-size:13px; color:var(--dim); white-space:nowrap}
+  .hist-x{background:none; border:0; padding:0 2px 0 6px; cursor:pointer; color:var(--faint); font-size:16px; line-height:1}
+  .hist-x:hover{color:#c0899a}
+  .nsi-go{
+    display:block; width:100%; margin:20px 0 0; cursor:pointer;
+    padding:14px; border-radius:14px; border:1px solid rgba(var(--accent-rgb),.4);
+    background:linear-gradient(180deg,#2f2757,#241e42); color:#f0ebff;
+    font-family:var(--sans); font-size:15px; letter-spacing:.01em;
+  }
+  .nsi-go:hover{background:linear-gradient(180deg,#372d63,#272048)}
+
+  .nudge{
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    margin:14px 2px 4px; padding:13px 15px; border-radius:14px;
+    border:1px solid rgba(var(--accent-rgb),.22); background:rgba(var(--accent-rgb),.055);
+  }
+  .nudge p{margin:0; font-size:12.5px; color:var(--dim); line-height:1.45}
+  .nudge b{display:block; font-family:var(--serif); font-weight:500; font-size:14.5px; color:var(--ink); margin-bottom:2px}
+  .nudge button{
+    flex:0 0 auto; cursor:pointer; padding:8px 15px; border-radius:999px;
+    border:1px solid rgba(var(--accent-rgb),.38); background:rgba(var(--accent-rgb),.1);
+    color:var(--accent); font-family:var(--sans); font-size:13px;
+  }
+  .nudge button:hover{background:rgba(var(--accent-rgb),.18)}
+
+  .qgroup{margin:4px 0 22px}
+  .qgroup .sec-t{margin:0 2px 2px}
+  .qitem{padding:14px 0; border-bottom:1px solid var(--line)}
+  .qitem:last-child{border-bottom:0}
+  .qtext{margin:0 0 8px; font-size:13.5px; line-height:1.5; color:var(--ink)}
+  .qpick{margin:8px 2px 0; min-height:14px; font-size:11.5px; color:var(--faint); letter-spacing:.01em}
+  .qpick.set{color:var(--accent)}
+  .qsc{display:flex; gap:4px}
+  .qdot{
+    flex:1 1 0; min-width:0; height:31px; padding:0; cursor:pointer; border-radius:8px;
+    background:rgba(var(--accent-rgb),.055); border:1px solid var(--line);
+    color:var(--faint); font-family:var(--sans); font-size:12px;
+    transition:background .14s ease, color .14s ease, border-color .14s ease;
+  }
+  .qdot:hover{border-color:var(--line-2); color:var(--dim)}
+  .qdot[aria-checked="true"]{background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:600}
+  html[data-theme="light"] .nsi-go{background:linear-gradient(180deg,#6a5bd6,#5243b8); color:#fff;}
+
   /* ---------- rewrite ---------- */
   .badge{
     display:inline-block; font-family:var(--sans); font-size:9.5px; letter-spacing:.11em;
@@ -526,6 +591,7 @@
   <div class="hinner tabs" role="tablist" aria-label="Views">
     <button class="tab on" type="button" role="tab" aria-selected="true" data-view="list">Dreams</button>
     <button class="tab" type="button" role="tab" aria-selected="false" data-view="patterns">Patterns</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-view="checkin">Check-in</button>
     <div class="actions">
       <button class="theme-btn" id="hideBtn" type="button">Hide</button>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle color theme">Light</button>
@@ -593,11 +659,13 @@
       <button type="button" class="mini" id="noDreamSave">Mark night</button>
       <button type="button" class="link" id="noDreamCancel">Cancel</button>
     </div>
+    <div id="nudge"></div>
     <div id="list"></div>
     <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></p>
     <p class="store-note" id="storeNote" hidden></p>
   </section>
   <section id="viewPatterns" hidden></section>
+  <section id="viewCheckin" hidden></section>
 </main>
 
 <button class="fab" id="newBtn" type="button"><span class="plus" aria-hidden="true">+</span>Record a dream</button>
@@ -678,6 +746,24 @@
       </div>
 
       <p class="fineprint">Stays on this device, like the dream itself.</p>
+    </div>
+  </form>
+</div>
+
+<div class="sheet" id="nsiSheet" aria-hidden="true">
+  <form id="nsiForm" novalidate>
+    <div class="sheet-head">
+      <div class="shinner">
+        <button class="ghost" type="button" id="nsiClose">Cancel</button>
+        <span class="sheet-title" id="nsiLive">0 / 20</span>
+        <button class="save" type="submit">Save</button>
+      </div>
+    </div>
+
+    <div class="sheet-body">
+      <p class="studio-lead">The last two weeks. Nine questions — pick the closest answer, not the perfect one.</p>
+      <div id="nsiQs"></div>
+      <p class="fineprint">Four parts, each scored by its highest answer, added up to 20. Lower is better. It is a severity score, not a diagnosis.</p>
     </div>
   </form>
 </div>
@@ -1112,6 +1198,7 @@
       : '';
     if (nights) countText += (countText ? ' · ' : '') + nights + (nights === 1 ? ' night marked' : ' nights marked');
     $('#count').textContent = countText;
+    $('#nudge').innerHTML = hasActiveFilters() ? '' : nudgeHTML();
     renderPeopleFilter();
     updateStoreNote();
 
@@ -1485,16 +1572,296 @@
     el.innerHTML = html;
   }
 
+  /* ---------------- check-in (nightmare severity) ---------------- */
+  var NKEY = 'dreamlog.nsi.v1';
+  var nsi = [];
+  var nsiAnswers = {};
+
+  var A_FREQ = ['Never', 'A few times a year', 'About monthly', 'A few times a month', 'About weekly', 'Most nights'];
+  var A_HOW = ['Not at all', 'A little', 'Somewhat', 'Quite a bit', 'A lot', 'Extremely'];
+
+  var NSI = [
+    { label: 'How often', items: [
+      { q: 'How often do your bad dreams wake you up?', a: A_FREQ, l: 'never', r: 'most nights' }
+    ]},
+    { label: 'How bad it feels', items: [
+      { q: 'How intense is the feeling in them?', a: A_HOW, l: 'mild', r: 'unbearable' },
+      { q: 'How often do they involve a threat to your safety or your body?', a: A_FREQ, l: 'never', r: 'most nights' }
+    ]},
+    { label: 'The next day', items: [
+      { q: 'How much do they get in the way of your day?', a: A_HOW, l: 'not at all', r: 'completely' },
+      { q: 'How much do they colour your mood the day after?', a: A_HOW, l: 'not at all', r: 'completely' },
+      { q: 'How much do they affect your concentration or memory?', a: A_HOW, l: 'not at all', r: 'completely' },
+      { q: 'How sleepy or slowed do they leave you?', a: A_HOW, l: 'not at all', r: 'completely' }
+    ]},
+    { label: 'The night itself', items: [
+      { q: 'How much do they make it harder to fall asleep?', a: A_HOW, l: 'not at all', r: 'completely' },
+      { q: 'How much do they break up your sleep once you are down?', a: A_HOW, l: 'not at all', r: 'completely' }
+    ]}
+  ];
+
+  function nsiItemCount() {
+    return NSI.reduce(function (n, g) { return n + g.items.length; }, 0);
+  }
+
+  function nsiScore(ans) {
+    var subs = [], total = 0, i = 0;
+    NSI.forEach(function (g) {
+      var max = 0;
+      for (var j = 0; j < g.items.length; j++) {
+        var v = ans[i + j];
+        if (typeof v === 'number' && v > max) max = v;
+      }
+      i += g.items.length;
+      subs.push(max);
+      total += max;
+    });
+    return { subs: subs, total: total };
+  }
+
+  function loadNsi() {
+    try {
+      var raw = localStorage.getItem(NKEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      nsi = Array.isArray(parsed) ? parsed.filter(function (r) { return r && typeof r.id === 'string'; }) : [];
+    } catch (e) {
+      nsi = [];
+    }
+    nsi.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+  }
+
+  function persistNsi() {
+    try {
+      localStorage.setItem(NKEY, JSON.stringify(nsi));
+    } catch (e) {
+      var quota = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014);
+      toast(quota ? 'Browser storage is full — that check-in was not saved.' : 'This browser is blocking storage — that check-in was not saved.');
+    }
+  }
+
+  function nsiDate(iso) {
+    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function nsiAnswersArray() {
+    var out = [];
+    for (var i = 0; i < nsiItemCount(); i++) {
+      out.push(typeof nsiAnswers[i] === 'number' ? nsiAnswers[i] : null);
+    }
+    return out;
+  }
+
+  function buildNsi() {
+    var html = '', i = 0;
+    NSI.forEach(function (g) {
+      html += '<section class="qgroup"><h3 class="sec-t">' + esc(g.label) + '</h3>';
+      g.items.forEach(function (it) {
+        var dots = '';
+        for (var v = 0; v < 6; v++) {
+          dots += '<button type="button" class="qdot" data-i="' + i + '" data-v="' + v + '" role="radio" aria-checked="false" aria-label="' + esc(it.a[v]) + '">' + v + '</button>';
+        }
+        html += '<div class="qitem">' +
+          '<p class="qtext">' + esc(it.q) + '</p>' +
+          '<div class="scale-head"><span>' + esc(it.l) + '</span><span>' + esc(it.r) + '</span></div>' +
+          '<div class="qsc" role="radiogroup" aria-label="' + esc(it.q) + '">' + dots + '</div>' +
+          '<p class="qpick" data-pick="' + i + '"></p>' +
+        '</div>';
+        i++;
+      });
+      html += '</section>';
+    });
+    $('#nsiQs').innerHTML = html;
+  }
+
+  function paintNsi() {
+    Array.prototype.forEach.call($('#nsiQs').querySelectorAll('.qdot'), function (d) {
+      d.setAttribute('aria-checked', String(nsiAnswers[Number(d.dataset.i)] === Number(d.dataset.v)));
+    });
+    var flat = [];
+    NSI.forEach(function (g) { g.items.forEach(function (it) { flat.push(it); }); });
+    Array.prototype.forEach.call($('#nsiQs').querySelectorAll('.qpick'), function (p) {
+      var ans = nsiAnswers[Number(p.dataset.pick)];
+      var item = flat[Number(p.dataset.pick)];
+      var has = typeof ans === 'number' && item && item.a[ans];
+      p.textContent = has ? item.a[ans] : '';
+      p.classList.toggle('set', !!has);
+    });
+    $('#nsiLive').textContent = nsiScore(nsiAnswersArray()).total + ' / 20';
+  }
+
+  var nsiSheet = $('#nsiSheet');
+
+  function openNsi() {
+    nsiAnswers = {};
+    buildNsi();
+    paintNsi();
+    showSheet(nsiSheet);
+  }
+
+  function closeNsi() {
+    hideSheet(nsiSheet);
+    var back = (view === 'checkin' ? $('#viewCheckin').querySelector('[data-nsi-start]') : null) || $('#newBtn');
+    back.focus({ preventScroll: true });
+  }
+
+  function nsiCallout(latest) {
+    if (nsi.length === 1) {
+      return 'That is your starting point. Take it again in a week and you have something to compare it to.';
+    }
+    var first = nsi[nsi.length - 1];
+    if (!first.total) return 'Your first one was already at zero, so there is nothing left to measure against.';
+    var pct = Math.round((first.total - latest.total) / first.total * 100);
+    if (pct >= 50) return 'Half your starting score, or better. In the study that was about as good as four weeks got anyone.';
+    if (pct >= 33) return 'Down ' + pct + '% from where you started — a third or more, which the study counted as a real response.';
+    if (pct >= 25) return 'Down ' + pct + '% — past a quarter, the smallest drop the study counted as a response.';
+    if (pct > 0) return 'Down ' + pct + '% from your first one. Small early moves are normal; give it a few weeks.';
+    if (pct === 0) return 'Level with your first one. Two or three weeks is not much time for this to shift.';
+    return 'Up ' + Math.abs(pct) + '% from your first one. Nightmares run in patches — one rough fortnight is not a trend.';
+  }
+
+  function renderCheckin() {
+    var el = $('#viewCheckin');
+
+    if (!nsi.length) {
+      el.innerHTML =
+        '<p class="pat-head">Nine questions, once a week.</p>' +
+        '<p class="pat-sub">They add up to a score out of 20 for how bad the nightmares are — not how many you had. Same questions each time, so the number is comparable.</p>' +
+        '<button class="nsi-go" type="button" data-nsi-start>Take the check-in</button>' +
+        '<p class="fineprint">The Nightmare Severity Index, from the 2026 Paris study of imagery rehearsal therapy. Four parts, each scored by its highest answer. A severity score — not a diagnosis.</p>';
+      return;
+    }
+
+    var latest = nsi[0];
+    var prev = nsi[1] || null;
+    var gap = prev ? prev.total - latest.total : 0;
+    var gapTxt = !prev ? ' · your starting point'
+      : gap === 0 ? ' · same as last time'
+      : gap > 0 ? ' · ' + gap + (gap === 1 ? ' point lower' : ' points lower') + ' than last time'
+      : ' · ' + Math.abs(gap) + (Math.abs(gap) === 1 ? ' point higher' : ' points higher') + ' than last time';
+
+    var html = '<div class="nsi-top"><span class="nsi-score">' + latest.total + '</span>' +
+      '<span class="nsi-of">out of 20 · lower is better</span></div>' +
+      '<p class="nsi-when">' + esc(ago(Date.parse(latest.at))) + esc(gapTxt) + '</p>';
+
+    html += '<section class="sec" style="margin-top:26px"><h3 class="sec-t">Where it sits</h3>';
+    NSI.forEach(function (g, i) {
+      var v = latest.subs && typeof latest.subs[i] === 'number' ? latest.subs[i] : 0;
+      html += '<div class="subrow">' +
+        '<div class="prow-top"><span class="pname">' + esc(g.label) + '</span>' +
+        '<span class="pcount">' + v + ' / 5</span></div>' +
+        '<div class="sub-bar"><span style="width:' + Math.round(v / 5 * 100) + '%"></span></div>' +
+      '</div>';
+    });
+    html += '</section>';
+
+    html += '<p class="nsi-callout">' + esc(nsiCallout(latest)) + '</p>';
+
+    if (nsi.length > 2) {
+      var seq = nsi.slice(0, 10).slice().reverse();
+      html += '<section class="sec"><h3 class="sec-t">Over time</h3><div class="trend">' +
+        seq.map(function (r) {
+          return '<div class="trend-col"><i class="' + (r.total ? '' : 'zero') + '" style="height:' +
+            (r.total ? Math.max(6, Math.round(r.total / 20 * 58)) : 3) +
+            'px" title="' + esc(nsiDate(r.at)) + ' · ' + r.total + ' / 20"></i>' +
+            '<span>' + esc(nsiDate(r.at)) + '</span></div>';
+        }).join('') + '</div></section>';
+    }
+
+    html += '<section class="sec"><h3 class="sec-t">Every check-in</h3>' +
+      nsi.slice(0, 8).map(function (r) {
+        return '<div class="hist"><span class="hist-when">' + esc(nsiDate(r.at)) + '</span>' +
+          '<span class="hist-tot">' + r.total + ' / 20</span>' +
+          '<button class="hist-x" type="button" data-del-nsi="' + esc(r.id) + '" aria-label="Delete this check-in">&times;</button></div>';
+      }).join('') + '</section>';
+
+    html += '<button class="nsi-go" type="button" data-nsi-start>Take it again</button>';
+    el.innerHTML = html;
+  }
+
+  function nudgeHTML() {
+    var dreams = dreamEntries();
+    if (!dreams.length) return '';
+    var last = nsi[0] ? Date.parse(nsi[0].at) : 0;
+    if (last && (Date.now() - last) < 7 * 86400000) return '';
+    return '<div class="nudge"><p><b>' + (last ? 'A week since the last check-in' : 'Worth measuring once') + '</b>' +
+      (last ? 'Nine questions about the last two weeks.' : 'Nine questions, a minute, and you get a number to compare against later.') +
+      '</p><button type="button" data-nsi-start>Start</button></div>';
+  }
+
+  function mergeCheckins(rows) {
+    var seen = {};
+    nsi.forEach(function (r) { seen[r.id] = true; });
+    var added = 0;
+    rows.forEach(function (r) {
+      if (!r || typeof r.id !== 'string' || !isFinite(Date.parse(r.at)) || typeof r.total !== 'number') return;
+      if (seen[r.id]) return;
+      nsi.push({
+        id: r.id,
+        at: r.at,
+        a: Array.isArray(r.a) ? r.a : [],
+        subs: Array.isArray(r.subs) ? r.subs : [0, 0, 0, 0],
+        total: r.total
+      });
+      seen[r.id] = true;
+      added++;
+    });
+    if (added) {
+      nsi.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+      persistNsi();
+    }
+    return added;
+  }
+
+  $('#nsiQs').addEventListener('click', function (ev) {
+    var d = ev.target.closest('.qdot');
+    if (!d) return;
+    nsiAnswers[Number(d.dataset.i)] = Number(d.dataset.v);
+    paintNsi();
+  });
+
+  $('#nsiClose').addEventListener('click', function () { closeNsi(); });
+
+  $('#nsiForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var ans = nsiAnswersArray();
+    for (var i = 0; i < ans.length; i++) {
+      if (ans[i] === null) {
+        toast('Question ' + (i + 1) + ' still needs an answer.');
+        return;
+      }
+    }
+    var s = nsiScore(ans);
+    nsi.unshift({ id: uid(), at: new Date().toISOString(), a: ans, subs: s.subs, total: s.total });
+    persistNsi();
+    closeNsi();
+    setView('checkin');
+    toast('Scored ' + s.total + ' out of 20');
+  });
+
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-nsi-start]')) { openNsi(); return; }
+    var del = ev.target.closest('[data-del-nsi]');
+    if (del) {
+      if (!window.confirm('Delete this check-in?')) return;
+      nsi = nsi.filter(function (r) { return r.id !== del.dataset.delNsi; });
+      persistNsi();
+      renderCheckin();
+      toast('Deleted');
+    }
+  });
+
   function setView(v) {
     view = v;
     stopSpeech();
     $('#viewList').hidden = v !== 'list';
+    $('#viewCheckin').hidden = v !== 'checkin';
     $('#viewPatterns').hidden = v !== 'patterns';
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
       var on = t.dataset.view === v;
       t.classList.toggle('on', on);
       t.setAttribute('aria-selected', String(on));
     });
+    if (v === 'checkin') renderCheckin();
     if (v === 'patterns') renderPatterns();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1869,6 +2236,7 @@
 
   /* ---------------- wire up ---------------- */
   buildScales();
+  loadNsi();
   load();
   render();
 
@@ -1892,6 +2260,7 @@
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
+    if ($('#nsiSheet').classList.contains('open')) { closeNsi(); return; }
     if ($('#studio').classList.contains('open')) { closeStudio(false); return; }
     if (sheet.classList.contains('open')) closeSheet(false);
   });
@@ -2061,7 +2430,8 @@
   });
 
   $('#exportBtn').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+    var data = { app: 'dreamlog', version: 2, exported: new Date().toISOString(), entries: entries, checkins: nsi };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -2349,16 +2719,22 @@
     reader.onerror = function () { toast('That backup could not be read.'); };
     reader.onload = function () {
       var rows;
+      var incoming = null;
       try {
         rows = JSON.parse(reader.result);
       } catch (e) {
         toast('That file is not a Dreamlog backup.');
         return;
       }
+      if (rows && !Array.isArray(rows) && Array.isArray(rows.entries)) {
+        incoming = rows.checkins;
+        rows = rows.entries;
+      }
       if (!Array.isArray(rows)) {
         toast('That file is not a Dreamlog backup.');
         return;
       }
+      if (Array.isArray(incoming)) mergeCheckins(incoming);
       importRows(rows);
     };
     reader.readAsText(file);
