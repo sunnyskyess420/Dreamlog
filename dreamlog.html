@@ -1865,7 +1865,8 @@
       '<span class="nsi-of">out of 20 · lower is better</span></div>' +
       '<p class="nsi-when">' + esc(ago(Date.parse(latest.at))) + esc(gapTxt) + '</p>';
 
-    html += '<p class="nsi-tools"><button type="button" class="mini" data-print-summary>Print a summary</button></p>';
+    html += '<p class="nsi-tools"><button type="button" class="mini" data-print-nsi>Print results</button>' +
+      '<button type="button" class="mini" data-print-summary>Print a summary</button></p>';
 
     html += '<section class="sec" style="margin-top:26px"><h3 class="sec-t">Where it sits</h3>';
     NSI.forEach(function (g, i) {
@@ -1963,6 +1964,7 @@
   });
 
   document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-print-nsi]')) { printNsiReport(); return; }
     if (ev.target.closest('[data-print-summary]')) { openPrintSheet(); return; }
     if (ev.target.closest('[data-nsi-start]')) { openNsi(); return; }
     var del = ev.target.closest('[data-del-nsi]');
@@ -3068,6 +3070,75 @@
       '<p class="meta">Printed ' + esc(generated) + (countBits.length ? ' · ' + esc(countBits.join(' · ')) : '') + '.</p>' +
       sections.join('') +
       '<p class="meta">Printed from Dreamlog on this device.</p>' +
+      '</body></html>';
+
+    openPrintWindow(html);
+  }
+
+  function printNsiReport() {
+    if (!nsi.length) { toast('Take a check-in first — there is nothing to print yet.'); return; }
+    var latest = nsi[0];
+    var now = new Date();
+    var generated = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + timeLabel(now);
+
+    function longDate(iso) {
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    var qi = 0;
+    var parts = NSI.map(function (g, gi) {
+      var v = latest.subs && typeof latest.subs[gi] === 'number' ? latest.subs[gi] : 0;
+      var top = [];
+      g.items.forEach(function (it) {
+        var av = latest.a && typeof latest.a[qi] === 'number' ? latest.a[qi] : null;
+        qi++;
+        if (av === v && it.a[av]) top.push(esc(it.q) + ' — ' + esc(it.a[av]));
+      });
+      return '<li><b>' + esc(g.label) + ':</b> ' + v + ' / 5' + (top.length ? ' <span class="meta">(' + top.join('; ') + ')</span>' : '') + '</li>';
+    }).join('');
+
+    var questions = '';
+    qi = 0;
+    NSI.forEach(function (g) {
+      questions += '<h3 class="sub">' + esc(g.label) + '</h3><ul>';
+      g.items.forEach(function (it) {
+        var av = latest.a && typeof latest.a[qi] === 'number' ? latest.a[qi] : null;
+        qi++;
+        questions += '<li>' + esc(it.q) + ' — ' + (av !== null && it.a[av] ? esc(it.a[av]) : 'not answered') + '</li>';
+      });
+      questions += '</ul>';
+    });
+
+    var history = '<ul>' + nsi.slice(0, 24).map(function (r) {
+      return '<li>' + esc(longDate(r.at)) + ' — ' + r.total + ' / 20</li>';
+    }).join('') + '</ul>';
+
+    var html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Dreamlog check-in results</title>' +
+      '<style>' +
+        'body{font-family:Georgia,"Times New Roman",serif;max-width:640px;margin:48px auto;padding:0 24px;color:#1d1a24;line-height:1.6}' +
+        'h1{font-size:24px;font-weight:500;margin:0 0 6px}' +
+        'h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6888;margin:26px 0 8px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
+        'h3.sub{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a839e;margin:14px 0 5px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
+        '.meta,.none{font-size:12px;color:#6f6888}' +
+        '.lead{font-size:15px;color:#2b2735;margin:0 0 4px}' +
+        '.score{font-size:34px;font-weight:500;color:#2b2735;line-height:1.1}' +
+        'ul{margin:0;padding-left:20px}' +
+        'li{margin:3px 0}' +
+        'b{font-weight:600}' +
+        '@media print{body{margin:24px auto}}' +
+      '</style></head><body>' +
+      '<h1>Nightmare check-in results</h1>' +
+      '<p class="meta">Printed ' + esc(generated) + ' · ' + nsi.length + (nsi.length === 1 ? ' check-in' : ' check-ins') + ' on this device.</p>' +
+      '<p class="lead">Latest check-in <b>' + longDate(latest.at) + '</b></p>' +
+      '<div class="score">' + latest.total + ' <span class="meta">out of 20 · lower is better</span></div>' +
+      '<p class="meta">' + esc(nsiCallout(latest)) + '</p>' +
+      '<h2>The four parts</h2><ul>' + parts + '</ul>' +
+      '<h2>The questions — latest check-in</h2>' + questions +
+      '<h2>Every check-in</h2>' + history +
+      '<p class="meta">From the Nightmare Severity Index (Paris imagery rehearsal therapy study). A severity score — not a diagnosis. Printed from Dreamlog on this device.</p>' +
       '</body></html>';
 
     openPrintWindow(html);
