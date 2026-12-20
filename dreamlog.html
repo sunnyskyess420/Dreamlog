@@ -2602,7 +2602,8 @@
         '.rewrite{font-size:17px;line-height:1.75}' +
         '.stuck{font-size:15px;color:#3c3844}' +
         '.checks{font-size:13px;color:#55514f}' +
-        '@media print{body{margin:24px auto}}' +
+        '@page{margin:12mm 14mm}' +
+        '@media print{body{margin:0 auto}}' +
       '</style></head><body>' +
       '<h1>' + esc(title) + '</h1>' +
       (dateStr ? '<p class="meta">' + esc(dateStr) + '</p>' : '') +
@@ -2648,7 +2649,8 @@
       var mode = st.counts.indexOf(Math.max.apply(null, st.counts));
       toneItems.push(esc(p.label) + ' — mostly ' + esc(toneScale.words[mode]) + ' · ' + st.n + ' tagged');
     });
-    var wordItems = words.map(function (w) { return esc(w.word) + ' — ' + w.n + ' dreams'; });
+    var wordItems = words.slice(0, 15).map(function (w) { return esc(w.word) + ' — ' + w.n + ' dreams'; });
+    if (words.length > 15) wordItems.push('…and ' + (words.length - 15) + ' more');
     var feelItems = [];
     SCALES.forEach(function (s) {
       var counts = [0, 0, 0, 0, 0, 0, 0];
@@ -2664,31 +2666,37 @@
     var rhythmItems = wk.starts.map(function (start, i) {
       return 'Week of ' + esc(start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + ': ' + wk.counts[i];
     });
-    var nightItems = nights.map(function (e) {
+    if (rhythmItems.length > 12) rhythmItems = ['…earlier weeks not shown'].concat(rhythmItems.slice(-12));
+    var nightItems = nights.slice(0, 12).map(function (e) {
       var d = new Date(e.at);
       return esc(d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })) + ' — no dream remembered';
     });
+    if (nights.length > 12) nightItems.push('…and ' + (nights.length - 12) + ' more marked nights');
 
     var html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>Dream patterns — Dreamlog</title>' +
       '<style>' +
-        'body{font-family:Georgia,"Times New Roman",serif;max-width:640px;margin:48px auto;padding:0 24px;color:#1d1a24;line-height:1.6}' +
-        'h1{font-size:24px;font-weight:500;margin:0 0 6px}' +
-        'h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6888;margin:26px 0 8px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
-        '.meta,.none{font-size:12px;color:#6f6888}' +
-        'ul{margin:0;padding-left:20px}' +
-        'li{margin:3px 0}' +
-        '@media print{body{margin:24px auto}}' +
+        'body{font-family:Georgia,"Times New Roman",serif;max-width:700px;margin:24px auto;padding:0 18px;color:#1d1a24;line-height:1.55;font-size:12.5px}' +
+        'h1{font-size:20px;font-weight:500;margin:0 0 4px}' +
+        'h2{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6f6888;margin:14px 0 5px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;break-after:avoid}' +
+        '.flow{columns:2;column-gap:24px}' +
+        '.meta,.none{font-size:11px;color:#6f6888}' +
+        'ul{margin:0;padding-left:18px}' +
+        'li{margin:2px 0}' +
+        '@page{margin:11mm 13mm}' +
+        '@media print{body{margin:0 auto}}' +
       '</style></head><body>' +
       '<h1>Dream patterns</h1>' +
       '<p class="meta">Printed ' + esc(generated) + ' · ' + esc(countText) + ' ' + esc(span) + '.</p>' +
+      '<div class="flow">' +
       section('Who keeps showing up', list(peopleItems)) +
       section('People and tone', list(toneItems)) +
       section('Recurring words', list(wordItems)) +
       section('How they feel', list(feelItems)) +
       section('Rhythm', list(rhythmItems)) +
       section('Nights marked', list(nightItems)) +
+      '</div>' +
       '<p class="meta">Printed from Dreamlog on this device.</p>' +
       '</body></html>';
 
@@ -3065,7 +3073,8 @@
         '.dtext{white-space:pre-wrap;overflow-wrap:break-word;font-size:14px;line-height:1.6;color:#3c3844;margin:6px 0 0}' +
         '.rwtext{white-space:pre-wrap;overflow-wrap:break-word;font-size:15px;line-height:1.7;margin:6px 0 0}' +
         '.dstuck{font-size:13px;color:#55514f;margin:6px 0 0}' +
-        '@media print{body{margin:24px auto}}' +
+        '@page{margin:11mm 13mm}' +
+        '@media print{body{margin:0 auto}}' +
       '</style></head><body>' +
       '<h1>Dreamlog summary</h1>' +
       '<p class="meta">Printed ' + esc(generated) + (countBits.length ? ' · ' + esc(countBits.join(' · ')) : '') + '.</p>' +
