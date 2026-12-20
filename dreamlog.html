@@ -49,8 +49,11 @@
     max-width:560px; margin:0 auto;
     display:flex; align-items:baseline; justify-content:space-between; gap:12px;
   }
-  .brand{font-family:var(--serif); font-size:20px; letter-spacing:.005em; color:#f0ecff}
+  .brand{font-family:var(--serif); font-size:20px; letter-spacing:.005em; color:#f0ecff; flex:0 0 auto}
   .count{font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint)}
+  .hright{display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; margin-left:auto}
+  .hright .count{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .hright .theme-btn{flex:0 0 auto}
 
   /* ---------- list ---------- */
   main{max-width:560px; margin:0 auto; padding:6px 16px 0}
@@ -349,7 +352,8 @@
   /* ---------- patterns ---------- */
   .pat-head{font-family:var(--serif); font-size:16.5px; line-height:1.5; color:#e2dcf4; margin:16px 4px 6px}
   .pat-sub{font-size:12.5px; color:var(--faint); margin:0 4px 26px; line-height:1.55}
-  .pat-actions{display:flex; justify-content:flex-end; margin:4px 4px 0}
+  .pat-tools{margin:-12px 4px 24px}
+  .pat-tools.center{text-align:center; margin:18px 0 0}
   .sec{margin:0 0 28px}
   .sec-t{
     font-size:10.5px; font-weight:600; letter-spacing:.15em; text-transform:uppercase;
@@ -557,6 +561,41 @@
   html[data-theme="light"] ::placeholder{color:var(--faint);}
   html[data-theme="light"] .date-range input{color-scheme:light;}
 
+  /* ---------- backup & print sheets ---------- */
+  .sheet-lead{font-family:var(--serif); font-size:16px; line-height:1.55; color:var(--dim); margin:18px 2px 4px}
+  .sheet-pad{width:44px}
+  .bk-block{margin-top:22px}
+  .bk-btn{
+    display:block; width:100%; cursor:pointer; padding:14px 16px; border-radius:14px; text-align:center;
+    border:1px solid rgba(var(--accent-rgb),.4);
+    background:linear-gradient(180deg,#2f2757,#241e42); color:#f0ebff;
+    font-family:var(--sans); font-size:15px; letter-spacing:.01em;
+  }
+  .bk-btn:hover{background:linear-gradient(180deg,#372d63,#272048)}
+  .bk-btn.alt{background:none; color:var(--accent); border-color:rgba(var(--accent-rgb),.34)}
+  .bk-btn.alt:hover{background:rgba(var(--accent-rgb),.08)}
+  .bk-note{margin:9px 4px 0; font-size:12px; line-height:1.55; color:var(--faint)}
+  html[data-theme="light"] .bk-btn{background:linear-gradient(180deg,#6a5bd6,#5243b8); color:#fff;}
+  html[data-theme="light"] .bk-btn.alt{background:none; color:var(--accent);}
+
+  .opts{margin:14px 0 0; border-top:1px solid var(--line)}
+  .opt{display:flex; align-items:flex-start; gap:12px; padding:13px 2px; cursor:pointer}
+  .opts > .opt{border-bottom:1px solid var(--line)}
+  .opts > .opt:last-child{border-bottom:0}
+  .opt-group{border-bottom:1px solid var(--line)}
+  .opt-group .opt{border-bottom:0}
+  .opt input[type="checkbox"]{width:18px; height:18px; margin:2px 0 0; flex:0 0 auto; accent-color:var(--accent)}
+  .opt-main{display:flex; flex-direction:column; gap:2px; min-width:0}
+  .opt-t{font-family:var(--serif); font-size:16px; line-height:1.35; color:var(--ink)}
+  .opt-s{font-size:12px; line-height:1.45; color:var(--faint)}
+  .opt.off{opacity:.45; cursor:default}
+  .opt-more{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:-4px 2px 0 32px; padding:0 0 14px; font-size:12.5px; color:var(--dim)}
+  .opt-more.off{opacity:.4; pointer-events:none}
+  .opt-more label{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
+  .opt-more select{padding:6px 9px; border-radius:999px; background:var(--field); border:1px solid var(--line); color:var(--dim); font-family:var(--sans); font-size:12px; outline:none}
+  .opt-more input[type="checkbox"]{accent-color:var(--accent)}
+  .nsi-tools{margin:12px 4px 0}
+
   /* ---------- quick hide ---------- */
   body.is-hidden header,
   body.is-hidden main,
@@ -572,6 +611,9 @@
   .privacy-brand{font-family:var(--serif); font-size:30px; color:#f0ecff; margin-bottom:20px}
   html[data-theme="light"] .privacy-brand{color:var(--ink)}
 
+  @media (max-width:420px){
+    .count-nights{display:none}
+  }
   @media (max-width:380px){
     .dot{width:28px}
     .brand{font-size:18px}
@@ -586,7 +628,10 @@
 <header>
   <div class="hinner">
     <span class="brand">Dreamlog</span>
-    <span class="count" id="count"></span>
+    <span class="hright">
+      <span class="count" id="count"></span>
+      <button class="theme-btn" id="backupBtn" type="button">Backup</button>
+    </span>
   </div>
   <div class="hinner tabs" role="tablist" aria-label="Views">
     <button class="tab on" type="button" role="tab" aria-selected="true" data-view="list">Dreams</button>
@@ -661,7 +706,7 @@
     </div>
     <div id="nudge"></div>
     <div id="list"></div>
-    <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></p>
+    <p class="foot" id="foot"><button class="link" id="exportBtn" type="button">Save a copy of my entries</button><button class="link" id="importBtn" type="button">Restore a backup</button></p>
     <p class="store-note" id="storeNote" hidden></p>
   </section>
   <section id="viewPatterns" hidden></section>
@@ -767,6 +812,80 @@
     </div>
   </form>
 </div>
+
+<div class="sheet" id="backupSheet" aria-hidden="true">
+  <div class="sheet-head">
+    <div class="shinner">
+      <button class="ghost" type="button" id="backupClose">Done</button>
+      <span class="sheet-title">Backup &amp; restore</span>
+      <span class="sheet-pad" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="sheet-body">
+    <p class="sheet-lead">Keep a spare copy somewhere safe, or bring one back.</p>
+
+    <div class="bk-block">
+      <button class="bk-btn" type="button" id="backupSave">Save a copy of my entries</button>
+      <p class="bk-note" id="backupNote"></p>
+    </div>
+
+    <div class="bk-block">
+      <button class="bk-btn alt" type="button" id="backupRestore">Restore a backup</button>
+      <p class="bk-note">Choose a Dreamlog file. What is in it is added to this device — nothing already here is deleted.</p>
+    </div>
+
+    <p class="fineprint">The file holds your dreams and your check-ins. It stays wherever you save it. Nothing is uploaded.</p>
+  </div>
+</div>
+
+<div class="sheet" id="printSheet" aria-hidden="true">
+  <div class="sheet-head">
+    <div class="shinner">
+      <button class="ghost" type="button" id="printClose">Cancel</button>
+      <span class="sheet-title">Print a summary</span>
+      <button class="save" type="button" id="printGo">Print</button>
+    </div>
+  </div>
+
+  <div class="sheet-body">
+    <p class="sheet-lead">A tidy overview to take to a session. Tick what goes on the page — it is made here on this device and nothing is uploaded.</p>
+
+    <div class="opts">
+      <label class="opt" id="pCheckinsRow">
+        <input type="checkbox" id="pCheckins" checked>
+        <span class="opt-main"><span class="opt-t">Check-in scores</span><span class="opt-s" id="pCheckinsNote">Nightmare Severity Index — latest and over time</span></span>
+      </label>
+      <label class="opt" id="pPatternsRow">
+        <input type="checkbox" id="pPatterns" checked>
+        <span class="opt-main"><span class="opt-t">Patterns</span><span class="opt-s">Who keeps showing up, recurring words, how they feel, rhythm</span></span>
+      </label>
+      <div class="opt-group">
+        <label class="opt" id="pDreamsRow">
+          <input type="checkbox" id="pDreams" checked>
+          <span class="opt-main"><span class="opt-t">Recent dreams</span><span class="opt-s">Dates, people, feelings and, if you like, the text</span></span>
+        </label>
+        <div class="opt-more" id="pDreamsMore">
+          <label>Show <select id="pCount" aria-label="How many dreams to show">
+            <option value="5">Last 5</option>
+            <option value="10" selected>Last 10</option>
+            <option value="20">Last 20</option>
+            <option value="0">All</option>
+          </select></label>
+          <label><input type="checkbox" id="pText" checked> Include the dream text</label>
+        </div>
+      </div>
+      <label class="opt" id="pRewritesRow">
+        <input type="checkbox" id="pRewrites" checked>
+        <span class="opt-main"><span class="opt-t">Rewrites</span><span class="opt-s" id="pRewritesNote">The new version, and whether the dream came back</span></span>
+      </label>
+    </div>
+
+    <p class="fineprint">The summary opens in a new page, ready to print or save as PDF.</p>
+  </div>
+</div>
+
+<input id="importFile" type="file" accept="application/json,.json" hidden>
 
 <div id="privacyCover" aria-hidden="true">
   <div class="privacy-inner">
@@ -1196,8 +1315,8 @@
     var countText = dreams.length
       ? dreams.length + (dreams.length === 1 ? ' dream' : ' dreams')
       : '';
-    if (nights) countText += (countText ? ' · ' : '') + nights + (nights === 1 ? ' night marked' : ' nights marked');
-    $('#count').textContent = countText;
+    var nightsText = nights ? (countText ? ' · ' : '') + nights + (nights === 1 ? ' night marked' : ' nights marked') : '';
+    $('#count').innerHTML = esc(countText) + (nightsText ? '<span class="count-nights">' + esc(nightsText) + '</span>' : '');
     $('#nudge').innerHTML = hasActiveFilters() ? '' : nudgeHTML();
     renderPeopleFilter();
     updateStoreNote();
@@ -1475,7 +1594,8 @@
         '<p class="empty-lead">Nothing to read yet.</p>' +
         '<p class="empty-sub">' + (nights.length
           ? nights.length + (nights.length === 1 ? ' night is' : ' nights are') + ' marked — patterns need a few dreams to work with.'
-          : 'Patterns need a few dreams to work with. Record three or four and come back.') + '</p></div>';
+          : 'Patterns need a few dreams to work with. Record three or four and come back.') + '</p></div>' +
+        (nsi.length ? '<p class="pat-tools center"><button type="button" class="mini" data-print-summary>Print a summary</button></p>' : '');
       return;
     }
 
@@ -1489,6 +1609,8 @@
     html += ppl.length
       ? '<p class="pat-sub">' + esc(ppl[0].label) + ' keeps showing up \u2014 ' + ppl[0].n + ' of ' + dreams.length + '.</p>'
       : '<p class="pat-sub">No names tagged yet \u2014 that is where the pattern usually starts.</p>';
+
+    html += '<p class="pat-tools"><button type="button" class="mini" data-print-summary>Print a summary</button></p>';
 
     if (ppl.length) {
       var maxN = ppl[0].n;
@@ -1568,7 +1690,7 @@
       '<div class="dist-labels"><span>Week of ' + esc(wk.starts[0].toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + '</span><span>This week</span></div>' +
     '</section>';
 
-    html += '<p class="pat-actions"><button type="button" class="mini" data-print-patterns>Print patterns</button></p>';
+    html += '<p class="pat-tools"><button type="button" class="mini" data-print-summary>Print a summary</button></p>';
     el.innerHTML = html;
   }
 
@@ -1743,6 +1865,8 @@
       '<span class="nsi-of">out of 20 · lower is better</span></div>' +
       '<p class="nsi-when">' + esc(ago(Date.parse(latest.at))) + esc(gapTxt) + '</p>';
 
+    html += '<p class="nsi-tools"><button type="button" class="mini" data-print-summary>Print a summary</button></p>';
+
     html += '<section class="sec" style="margin-top:26px"><h3 class="sec-t">Where it sits</h3>';
     NSI.forEach(function (g, i) {
       var v = latest.subs && typeof latest.subs[i] === 'number' ? latest.subs[i] : 0;
@@ -1839,6 +1963,7 @@
   });
 
   document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-print-summary]')) { openPrintSheet(); return; }
     if (ev.target.closest('[data-nsi-start]')) { openNsi(); return; }
     var del = ev.target.closest('[data-del-nsi]');
     if (del) {
@@ -1941,9 +2066,6 @@
   });
 
   $('#viewPatterns').addEventListener('click', function (ev) {
-    var printPat = ev.target.closest('[data-print-patterns]');
-    if (printPat) { printPatterns(); return; }
-
     var wordBtn = ev.target.closest('[data-word]');
     if (wordBtn) { applyWordFilter(wordBtn.dataset.word); return; }
 
@@ -2260,6 +2382,8 @@
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
+    if ($('#printSheet').classList.contains('open')) { closePrintSheet(); return; }
+    if ($('#backupSheet').classList.contains('open')) { closeBackup(); return; }
     if ($('#nsiSheet').classList.contains('open')) { closeNsi(); return; }
     if ($('#studio').classList.contains('open')) { closeStudio(false); return; }
     if (sheet.classList.contains('open')) closeSheet(false);
@@ -2429,7 +2553,7 @@
     }
   });
 
-  $('#exportBtn').addEventListener('click', function () {
+  function downloadBackup() {
     var data = { app: 'dreamlog', version: 2, exported: new Date().toISOString(), entries: entries, checkins: nsi };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -2441,7 +2565,17 @@
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
     toast('Copy downloaded');
-  });
+  }
+
+  $('#exportBtn').addEventListener('click', downloadBackup);
+
+  function openPrintWindow(html) {
+    var blob = new Blob([html], { type: 'text/html' });
+    var url = URL.createObjectURL(blob);
+    var w = window.open(url, '_blank');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    if (!w) toast('Popup blocked — allow popups to print.');
+  }
 
   function printRewrite(en) {
     var rw = en.rewrite || {};
@@ -2476,11 +2610,7 @@
       '<p class="meta">Printed from Dreamlog on this device.</p>' +
       '</body></html>';
 
-    var blob = new Blob([html], { type: 'text/html' });
-    var url = URL.createObjectURL(blob);
-    var w = window.open(url, '_blank');
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-    if (!w) toast('Popup blocked — allow popups to print.');
+    openPrintWindow(html);
   }
 
   function printPatterns() {
@@ -2560,11 +2690,7 @@
       '<p class="meta">Printed from Dreamlog on this device.</p>' +
       '</body></html>';
 
-    var blob = new Blob([html], { type: 'text/html' });
-    var url = URL.createObjectURL(blob);
-    var w = window.open(url, '_blank');
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-    if (!w) toast('Popup blocked — allow popups to print.');
+    openPrintWindow(html);
   }
 
   /* ---------------- import ---------------- */
@@ -2739,6 +2865,213 @@
     };
     reader.readAsText(file);
   });
+
+  /* ---------------- backup & print sheets ---------------- */
+  var backupSheet = $('#backupSheet');
+  var printSheet = $('#printSheet');
+
+  function openBackup() {
+    var dreams = dreamEntries().length;
+    var nights = entries.length - dreams;
+    var bits = [];
+    if (dreams) bits.push(dreamCount(dreams));
+    if (nights) bits.push(nights + (nights === 1 ? ' night marked' : ' nights marked'));
+    if (nsi.length) bits.push(nsi.length + (nsi.length === 1 ? ' check-in' : ' check-ins'));
+    $('#backupNote').textContent = bits.length ? bits.join(' · ') + ' on this device.' : 'Nothing on this device yet.';
+    showSheet(backupSheet);
+  }
+  function closeBackup() { hideSheet(backupSheet); }
+  $('#backupBtn').addEventListener('click', openBackup);
+  $('#backupClose').addEventListener('click', closeBackup);
+  $('#backupSave').addEventListener('click', downloadBackup);
+  $('#backupRestore').addEventListener('click', function () { $('#importFile').click(); });
+
+  function optEl(id) { return document.getElementById(id); }
+  function setPrintOpt(rowId, boxId, noteId, note, enabled, checked) {
+    var row = optEl(rowId);
+    var box = optEl(boxId);
+    var noteEl = noteId ? optEl(noteId) : null;
+    if (noteEl) noteEl.textContent = note;
+    if (box) { box.disabled = !enabled; box.checked = enabled ? checked !== false : false; }
+    if (row) row.classList.toggle('off', !enabled);
+  }
+  function syncPrintOptions() {
+    var dreams = dreamEntries();
+    var hasDreams = dreams.length > 0;
+    var rwCount = 0;
+    dreams.forEach(function (e) { if (e.rewrite) rwCount++; });
+    setPrintOpt('pCheckinsRow', 'pCheckins', 'pCheckinsNote',
+      nsi.length ? nsi.length + (nsi.length === 1 ? ' check-in' : ' check-ins') + ' on file' : 'No check-ins yet', nsi.length > 0, true);
+    setPrintOpt('pPatternsRow', 'pPatterns', null, null, hasDreams, true);
+    setPrintOpt('pDreamsRow', 'pDreams', null, null, hasDreams, true);
+    setPrintOpt('pRewritesRow', 'pRewrites', 'pRewritesNote',
+      rwCount ? rwCount + (rwCount === 1 ? ' rewrite' : ' rewrites') + ' on file' : 'No rewrites yet', rwCount > 0, true);
+    $('#pDreamsMore').classList.toggle('off', !hasDreams || !$('#pDreams').checked);
+  }
+  function openPrintSheet() {
+    syncPrintOptions();
+    showSheet(printSheet);
+  }
+  function closePrintSheet() { hideSheet(printSheet); }
+  $('#printClose').addEventListener('click', closePrintSheet);
+  $('#pDreams').addEventListener('change', function () {
+    $('#pDreamsMore').classList.toggle('off', !this.checked);
+  });
+  $('#printGo').addEventListener('click', function () {
+    printSummary();
+    closePrintSheet();
+  });
+
+  function printSummary() {
+    var opts = {
+      checkins: $('#pCheckins').checked,
+      patterns: $('#pPatterns').checked,
+      dreams: $('#pDreams').checked,
+      text: $('#pText').checked,
+      count: parseInt($('#pCount').value, 10) || 0,
+      rewrites: $('#pRewrites').checked
+    };
+    var dreams = dreamEntries();
+    var nights = entries.length - dreams.length;
+    var now = new Date();
+    var generated = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + timeLabel(now);
+
+    function section(title, body) { return body ? '<h2>' + esc(title) + '</h2>' + body : ''; }
+    function longDate(iso) {
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    var sections = [];
+
+    if (opts.checkins && nsi.length) {
+      var latest = nsi[0];
+      var ci = '<p class="lead">Latest score <b>' + latest.total + ' / 20</b> · ' + esc(longDate(latest.at)) + '</p>';
+      ci += '<p class="meta">' + esc(nsiCallout(latest)) + '</p>';
+      ci += '<p class="meta">' + NSI.map(function (g, i) {
+        var v = latest.subs && typeof latest.subs[i] === 'number' ? latest.subs[i] : 0;
+        return esc(g.label) + ' ' + v + '/5';
+      }).join(' · ') + '</p>';
+      ci += '<h3 class="sub">Every check-in</h3><ul>' + nsi.slice(0, 12).map(function (r) {
+        return '<li>' + esc(longDate(r.at)) + ' — ' + r.total + ' / 20</li>';
+      }).join('') + '</ul>';
+      sections.push(section('Check-ins', ci));
+    }
+
+    if (opts.patterns && dreams.length) {
+      var pat = '';
+      var ppl = peopleStats();
+      if (ppl.length) {
+        pat += '<h3 class="sub">Who keeps showing up</h3><ul>' + ppl.slice(0, 8).map(function (p) {
+          return '<li>' + esc(p.label) + ' — ' + p.n + (p.n === 1 ? ' dream' : ' dreams') +
+            (p.low ? ' · ' + p.low + ' unsettling' : '') + '</li>';
+        }).join('') + '</ul>';
+      }
+      var words = wordStats();
+      if (words.length) {
+        pat += '<h3 class="sub">Recurring words</h3><ul>' + words.map(function (w) {
+          return '<li>' + esc(w.word) + ' — ' + w.n + ' dreams</li>';
+        }).join('') + '</ul>';
+      }
+      var feel = '';
+      SCALES.forEach(function (s) {
+        var counts = [0, 0, 0, 0, 0, 0, 0];
+        var answered = 0;
+        dreams.forEach(function (e) {
+          var v = e.scales ? e.scales[s.key] : null;
+          if (v !== null && v !== undefined && counts[v] !== undefined) { counts[v]++; answered++; }
+        });
+        if (!answered) return;
+        var mode = counts.indexOf(Math.max.apply(null, counts));
+        feel += '<li>' + esc(s.label) + ': mostly ' + esc(s.words[mode]) + ' · ' + answered + ' tagged</li>';
+      });
+      if (feel) pat += '<h3 class="sub">How they feel</h3><ul>' + feel + '</ul>';
+      var wk = weekly();
+      pat += '<h3 class="sub">Rhythm</h3><ul>' + wk.starts.map(function (start, i) {
+        return '<li>Week of ' + esc(start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) + ': ' + wk.counts[i] + '</li>';
+      }).join('') + '</ul>';
+      if (nights) pat += '<p class="meta">' + nights + (nights === 1 ? ' night' : ' nights') + ' marked as no dream remembered.</p>';
+      sections.push(section('Patterns', pat));
+    }
+
+    if (opts.dreams && dreams.length) {
+      var list = dreams.slice();
+      if (opts.count > 0) list = list.slice(0, opts.count);
+      var dh = '';
+      if (opts.count > 0 && dreams.length > list.length) {
+        dh += '<p class="meta">Showing the latest ' + list.length + ' of ' + dreams.length + ' dreams.</p>';
+      }
+      dh += list.map(function (e) {
+        var d = new Date(e.at);
+        var bits = [];
+        if (e.people && e.people.length) bits.push(e.people.join(', '));
+        var sm = scaleSummary(e.scales);
+        if (sm) bits.push(sm);
+        var head = '<div class="dhead"><b>' + esc(e.title || truncate((e.text || '').replace(/\s+/g, ' '), 60) || 'Untitled dream') + '</b>' +
+          '<span class="dmeta">' + esc(longDate(e.at) + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</span></div>';
+        return '<div class="dream">' + head +
+          (opts.text && e.text ? '<p class="dtext">' + esc(e.text) + '</p>' : '') + '</div>';
+      }).join('');
+      sections.push(section('Dreams', dh));
+    }
+
+    if (opts.rewrites) {
+      var rws = dreams.filter(function (e) { return e.rewrite; });
+      var rh = rws.length ? rws.map(function (e) {
+        var rw = e.rewrite;
+        var checks = rw.checks || [];
+        var returned = checks.filter(function (c) { return c.returned; }).length;
+        var bits = [];
+        if (e.people && e.people.length) bits.push(e.people.join(', '));
+        var sm = scaleSummary(e.scales);
+        if (sm) bits.push(sm);
+        return '<div class="dream"><div class="dhead"><b>' + esc(e.title || 'Untitled dream') + '</b>' +
+          '<span class="dmeta">' + esc(longDate(e.at) + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</span></div>' +
+          '<div class="rwtext">' + esc(rw.text || '') + '</div>' +
+          (rw.stuck ? '<p class="dstuck">Where it stuck: ' + esc(rw.stuck) + '</p>' : '') +
+          (checks.length ? '<p class="dmeta">' + returned + ' of ' + checks.length + ' check-ins yes</p>' : '') +
+        '</div>';
+      }).join('') : '<p class="none">No rewrites yet.</p>';
+      sections.push(section('Rewrites', rh));
+    }
+
+    if (!sections.length) { toast('Nothing selected to print.'); return; }
+
+    var countBits = [];
+    if (dreams.length) countBits.push(dreams.length + (dreams.length === 1 ? ' dream' : ' dreams'));
+    if (nights) countBits.push(nights + (nights === 1 ? ' night marked' : ' nights marked'));
+    if (nsi.length) countBits.push(nsi.length + (nsi.length === 1 ? ' check-in' : ' check-ins'));
+
+    var html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Dreamlog summary</title>' +
+      '<style>' +
+        'body{font-family:Georgia,"Times New Roman",serif;max-width:640px;margin:48px auto;padding:0 24px;color:#1d1a24;line-height:1.6}' +
+        'h1{font-size:24px;font-weight:500;margin:0 0 6px}' +
+        'h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6888;margin:26px 0 8px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
+        'h3.sub{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a839e;margin:14px 0 5px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
+        '.meta,.none{font-size:12px;color:#6f6888}' +
+        '.lead{font-size:15px;color:#2b2735;margin:0 0 4px}' +
+        'ul{margin:0;padding-left:20px}' +
+        'li{margin:3px 0}' +
+        '.dream{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid #e4e0ea}' +
+        '.dream:last-child{border-bottom:0}' +
+        '.dhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}' +
+        '.dhead b{font-weight:500;font-size:15px}' +
+        '.dmeta{font-size:11px;color:#6f6888;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' +
+        '.dtext{white-space:pre-wrap;overflow-wrap:break-word;font-size:14px;line-height:1.6;color:#3c3844;margin:6px 0 0}' +
+        '.rwtext{white-space:pre-wrap;overflow-wrap:break-word;font-size:15px;line-height:1.7;margin:6px 0 0}' +
+        '.dstuck{font-size:13px;color:#55514f;margin:6px 0 0}' +
+        '@media print{body{margin:24px auto}}' +
+      '</style></head><body>' +
+      '<h1>Dreamlog summary</h1>' +
+      '<p class="meta">Printed ' + esc(generated) + (countBits.length ? ' · ' + esc(countBits.join(' · ')) : '') + '.</p>' +
+      sections.join('') +
+      '<p class="meta">Printed from Dreamlog on this device.</p>' +
+      '</body></html>';
+
+    openPrintWindow(html);
+  }
 
   /* ---------------- rewrite studio ---------------- */
   var studio = $('#studio');
