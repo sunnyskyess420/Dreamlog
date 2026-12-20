@@ -1,4 +1,4 @@
-var CACHE = 'dreamlog-v2';
+var CACHE = 'dreamlog-v3';
 var ASSETS = [
   '/',
   '/dreamlog.html',
